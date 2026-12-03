@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../../database/database.module';
+import { AvisosService } from '../avisos/avisos.service';
 import { VinculosService } from '../vinculos/vinculos.service';
 import type { JwtPayload } from '../../common/guards/jwt.guard';
 import {
@@ -80,6 +81,7 @@ export class PlanosService {
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
     private readonly vinculos: VinculosService,
+    private readonly avisos: AvisosService,
   ) {}
 
   private async resolvePacienteId(idUsuario: string): Promise<string> {
@@ -565,6 +567,7 @@ export class PlanosService {
       await this.inserirRefeicoes(client, idPlano, dto.refeicoes);
 
       await client.query('COMMIT');
+      this.avisos.mudancaDoPaciente({ role: 'nutricionista' }, dto.pacienteId, 'plano');
       return this.findOne(idPlano, {
         sub: idUsuarioNutri,
         email: '',
@@ -651,6 +654,7 @@ export class PlanosService {
       }
 
       await client.query('COMMIT');
+      this.avisos.mudancaDoPaciente(user, String(atual.paciente_usuario_id), 'plano');
       return this.findOne(idPlano, user);
     } catch (err) {
       await client.query('ROLLBACK');
@@ -661,11 +665,12 @@ export class PlanosService {
   }
 
   async remove(idPlano: string, user: JwtPayload) {
-    await this.buscarPlanoAutorizado(idPlano, user);
+    const atual = await this.buscarPlanoAutorizado(idPlano, user);
 
     await this.pool.query(`DELETE FROM plano_alimentar WHERE id_plano = $1`, [
       idPlano,
     ]);
+    this.avisos.mudancaDoPaciente(user, String(atual.paciente_usuario_id), 'plano');
     return { deleted: true };
   }
 }

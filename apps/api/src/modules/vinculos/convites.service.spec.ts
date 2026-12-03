@@ -5,6 +5,12 @@ import type { NotificacoesService } from '../notificacoes/notificacoes.service';
 import type { PushService } from '../push/push.service';
 import { ConvitesService } from './convites.service';
 import type { VinculosService } from './vinculos.service';
+import type { AvisosService } from '../avisos/avisos.service';
+
+const avisosMock = {
+  mudancaDoPaciente: () => undefined,
+  convite: () => undefined,
+} as unknown as AvisosService;
 
 function criarPoolMock(respostas: unknown[][]) {
   const query = jest.fn();
@@ -45,6 +51,7 @@ function montar(opcoes: {
     vinculos,
     push as unknown as PushService,
     notificacoes as unknown as NotificacoesService,
+    avisosMock,
   );
   return { service, query, cliente, push, notificacoes };
 }

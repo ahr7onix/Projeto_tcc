@@ -11,7 +11,29 @@ export interface EventoMensagem {
   mensagem: Mensagem;
 }
 
+export type AssuntoAviso =
+  | 'convite'
+  | 'plano'
+  | 'lembrete'
+  | 'medicamento'
+  | 'restricao'
+  | 'medida';
+
+/** A nutricionista mudou algo do paciente ou mandou convite. */
+export interface EventoAviso {
+  assunto: AssuntoAviso;
+  titulo: string;
+  corpo: string;
+}
+
+export interface EventoDigitando {
+  contraparteId: string;
+  digitando: boolean;
+}
+
 interface Opcoes {
+  aoAviso?: (evento: EventoAviso) => void;
+  aoDigitar?: (evento: EventoDigitando) => void;
   /**
    * Chamado toda vez que o canal volta a ficar de pé (primeira conexão,
    * reconexão após falha ou retorno do segundo plano). Enquanto o canal esteve
@@ -165,9 +187,15 @@ export function assinarMensagens(
 
       for (const evento of eventos) {
         // O batimento só serve para segurar a conexão; não vira nada na tela.
-        if (evento.tipo !== 'mensagem' || !evento.dados) continue;
+        if (!evento.dados) continue;
         try {
-          aoReceber(JSON.parse(evento.dados) as EventoMensagem);
+          if (evento.tipo === 'mensagem') {
+            aoReceber(JSON.parse(evento.dados) as EventoMensagem);
+          } else if (evento.tipo === 'aviso') {
+            opcoes.aoAviso?.(JSON.parse(evento.dados) as EventoAviso);
+          } else if (evento.tipo === 'digitando') {
+            opcoes.aoDigitar?.(JSON.parse(evento.dados) as EventoDigitando);
+          }
         } catch {
           // Um evento malformado não pode derrubar o canal inteiro.
         }

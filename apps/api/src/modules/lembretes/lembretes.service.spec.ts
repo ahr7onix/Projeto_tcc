@@ -5,6 +5,12 @@ import { VinculosService } from '../vinculos/vinculos.service';
 import { LembretesService } from './lembretes.service';
 import { CreateLembreteDto } from './dto/create-lembrete.dto';
 import { UpdateLembreteDto } from './dto/update-lembrete.dto';
+import type { AvisosService } from '../avisos/avisos.service';
+
+const avisosMock = {
+  mudancaDoPaciente: () => undefined,
+  convite: () => undefined,
+} as unknown as AvisosService;
 
 function criarPoolMock(respostas: unknown[][]) {
   const query = jest.fn();
@@ -47,7 +53,7 @@ describe('LembretesService', () => {
   describe('listar', () => {
     it('should describe the recurring days in words', async () => {
       const { pool } = criarPoolMock([[linhaLembrete()]]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       const { data } = await service.listar(PACIENTE, {});
 
@@ -66,7 +72,7 @@ describe('LembretesService', () => {
           }),
         ],
       ]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       const { data } = await service.listar(PACIENTE, {});
 
@@ -76,7 +82,7 @@ describe('LembretesService', () => {
 
     it('should treat an empty day list as every day', async () => {
       const { pool } = criarPoolMock([[linhaLembrete({ dias_semana: [] })]]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       const { data } = await service.listar(PACIENTE, {});
 
@@ -85,7 +91,7 @@ describe('LembretesService', () => {
 
     it('should filter the inactive ones only when asked', async () => {
       const { pool, query } = criarPoolMock([[], []]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await service.listar(PACIENTE, {});
       await service.listar(PACIENTE, { apenasAtivos: true });
@@ -98,7 +104,7 @@ describe('LembretesService', () => {
   describe('criar', () => {
     it('should require the time for a recurring reminder', async () => {
       const { pool } = criarPoolMock([]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await expect(
         service.criar(PACIENTE, {
@@ -111,7 +117,7 @@ describe('LembretesService', () => {
 
     it('should require the date for a one-off reminder', async () => {
       const { pool } = criarPoolMock([]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await expect(
         service.criar(PACIENTE, {
@@ -123,7 +129,7 @@ describe('LembretesService', () => {
 
     it('should reject a medicine that is not from this patient', async () => {
       const { pool } = criarPoolMock([[]]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await expect(
         service.criar(PACIENTE, {
@@ -138,7 +144,7 @@ describe('LembretesService', () => {
 
     it('should clear the date of a recurring reminder', async () => {
       const { pool, query } = criarPoolMock([[linhaLembrete()]]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await service.criar(PACIENTE, {
         tipo: 'medicamento',
@@ -187,7 +193,7 @@ describe('LembretesService', () => {
         [{ ok: 1 }],
         [linhaLembrete({ id_uso: 9 })],
       ]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await service.atualizar(PACIENTE, '6', EDICAO_DO_APP as UpdateLembreteDto);
 
@@ -199,7 +205,7 @@ describe('LembretesService', () => {
 
     it('should reject a medicine that is not from this patient', async () => {
       const { pool } = criarPoolMock([[linhaLembrete()], []]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await expect(
         service.atualizar(PACIENTE, '6', EDICAO_DO_APP as UpdateLembreteDto),
@@ -211,7 +217,7 @@ describe('LembretesService', () => {
         [linhaLembrete({ id_uso: 9 })],
         [linhaLembrete({ tipo_lembrete: 'glicemia' })],
       ]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await service.atualizar(PACIENTE, '6', { tipo: 'glicemia' } as UpdateLembreteDto);
 
@@ -222,7 +228,7 @@ describe('LembretesService', () => {
 
     it('should keep the medicine when the edit does not send one', async () => {
       const { pool, query } = criarPoolMock([[linhaLembrete({ id_uso: 9 })], [linhaLembrete()]]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await service.atualizar(PACIENTE, '6', { hora: '10:00' } as UpdateLembreteDto);
 
@@ -236,7 +242,7 @@ describe('LembretesService', () => {
         [linhaLembrete({ descricao: 'Depois do café' })],
         [linhaLembrete()],
       ]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await service.atualizar(PACIENTE, '6', { descricao: '  ' } as UpdateLembreteDto);
 
@@ -248,7 +254,7 @@ describe('LembretesService', () => {
   describe('concluir', () => {
     it('should refuse to conclude a recurring reminder', async () => {
       const { pool } = criarPoolMock([[linhaLembrete()]]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await expect(service.concluir(PACIENTE, '6')).rejects.toThrow(BadRequestException);
     });
@@ -261,7 +267,7 @@ describe('LembretesService', () => {
         data_hora: '2026-08-01T11:00:00.000Z',
       });
       const { pool } = criarPoolMock([[avulso], [{ ...avulso, concluido: true }]]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       const lembrete = await service.concluir(PACIENTE, '6');
 
@@ -270,7 +276,7 @@ describe('LembretesService', () => {
 
     it('should throw NotFoundException when the reminder is from another patient', async () => {
       const { pool } = criarPoolMock([[]]);
-      const service = new LembretesService(pool, criarVinculosMock());
+      const service = new LembretesService(pool, criarVinculosMock(), avisosMock);
 
       await expect(service.concluir(PACIENTE, '99')).rejects.toThrow(NotFoundException);
     });
@@ -282,6 +288,7 @@ describe('LembretesService', () => {
       const service = new LembretesService(
         { query } as unknown as Pool,
         criarVinculosMock(),
+        avisosMock,
       );
 
       await expect(service.remover(PACIENTE, '99')).rejects.toThrow(NotFoundException);

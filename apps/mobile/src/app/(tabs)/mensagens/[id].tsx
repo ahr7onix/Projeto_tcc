@@ -14,8 +14,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { marcarConversaEmFoco } from '@/hooks/use-mensagens-realtime';
-import { abrirConversa, enviarMensagem } from '@/lib/api/mensagens';
+import { BalaoDigitando } from '@/components/BalaoDigitando';
+import { marcarConversaEmFoco, useContraparteDigitando } from '@/hooks/use-mensagens-realtime';
+import { abrirConversa, enviarMensagem, sinalizarDigitando } from '@/lib/api/mensagens';
+
+/** Um "digitando" a cada 3 s basta: o outro lado apaga o balão após 5 s. */
+const INTERVALO_SINAL = 3000;
 import { colors, radius, spacing, typography } from '@/lib/theme';
 
 function formatarHora(iso: string): string {
@@ -52,9 +56,36 @@ export default function ConversaScreen() {
     }, [id, queryClient]),
   );
 
+  const outroDigitando = useContraparteDigitando(String(id));
+  const ultimoSinal = useRef(0);
+
+  function pararDigitando() {
+    if (!ultimoSinal.current) return;
+    ultimoSinal.current = 0;
+    void sinalizarDigitando(String(id), false);
+  }
+
+  function aoDigitar(valor: string) {
+    setTexto(valor);
+    if (!valor.trim()) {
+      pararDigitando();
+      return;
+    }
+    const agora = Date.now();
+    if (agora - ultimoSinal.current < INTERVALO_SINAL) return;
+    ultimoSinal.current = agora;
+    void sinalizarDigitando(String(id), true);
+  }
+
+  // Saiu da conversa com texto no campo: o balão do outro lado não fica preso.
+  const pararRef = useRef(pararDigitando);
+  pararRef.current = pararDigitando;
+  useEffect(() => () => pararRef.current(), []);
+
   const { mutate: enviar, isPending } = useMutation({
     mutationFn: (conteudo: string) => enviarMensagem(String(id), conteudo),
     onSuccess: () => {
+      pararDigitando();
       setTexto('');
       queryClient.invalidateQueries({ queryKey: ['conversa', id] });
       queryClient.invalidateQueries({ queryKey: ['conversas'] });
@@ -64,7 +95,7 @@ export default function ConversaScreen() {
   useEffect(() => {
     const timer = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
     return () => clearTimeout(timer);
-  }, [thread?.data.length]);
+  }, [thread?.data.length, outroDigitando]);
 
   const titulo = thread?.contraparte.nome ?? nome ?? 'Conversa';
 
@@ -106,12 +137,13 @@ export default function ConversaScreen() {
               </View>
             ))
           )}
+          {outroDigitando && <BalaoDigitando />}
         </ScrollView>
 
         <View style={styles.rodape}>
           <TextInput
             value={texto}
-            onChangeText={setTexto}
+            onChangeText={aoDigitar}
             placeholder="Escreva sua mensagem..."
             placeholderTextColor={colors.textMuted}
             style={styles.input}

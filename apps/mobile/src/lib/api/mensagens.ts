@@ -43,6 +43,14 @@ export async function enviarMensagem(
   return data;
 }
 
+/** "Estou digitando" para a outra ponta; falhar aqui não atrapalha a conversa. */
+export async function sinalizarDigitando(
+  contraparteId: string,
+  digitando: boolean,
+): Promise<void> {
+  await api.post(`/mensagens/${contraparteId}/digitando`, { digitando }).catch(() => undefined);
+}
+
 export async function contarNaoLidas(): Promise<number> {
   const { data } = await api.get('/mensagens/nao-lidas');
   return data.naoLidas;

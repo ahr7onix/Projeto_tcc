@@ -629,6 +629,24 @@ export default function MensagensPage() {
                     </div>
                   ))
                 )}
+                {contraparteDigitando && !loadingThread && (
+                  <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: 8 }}>
+                    <div
+                      className="msg-bolha"
+                      role="status"
+                      aria-label={`${nomeAtual} está digitando`}
+                      style={{
+                        ...balao,
+                        background: 'var(--surface-alt)',
+                        color: 'var(--text-muted)',
+                        borderBottomLeftRadius: 4,
+                        padding: '12px 14px',
+                      }}
+                    >
+                      <TypingDots />
+                    </div>
+                  </div>
+                )}
                 <div ref={fimRef} />
               </div>
 

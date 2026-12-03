@@ -2,6 +2,12 @@ import type { Pool } from 'pg';
 import type { JwtPayload } from '../../common/guards/jwt.guard';
 import type { VinculosService } from '../vinculos/vinculos.service';
 import { MedicamentosService } from './medicamentos.service';
+import type { AvisosService } from '../avisos/avisos.service';
+
+const avisosMock = {
+  mudancaDoPaciente: () => undefined,
+  convite: () => undefined,
+} as unknown as AvisosService;
 
 function criarPoolMock(respostas: unknown[][]) {
   const query = jest.fn();
@@ -43,7 +49,7 @@ describe('MedicamentosService', () => {
   describe('atualizar', () => {
     it('should clear the note when it comes as null', async () => {
       const { pool, query } = criarPoolMock([[gravado], [{ ...gravado, observacoes: null }]]);
-      const service = new MedicamentosService(pool, vinculosMock);
+      const service = new MedicamentosService(pool, vinculosMock, avisosMock);
 
       // `@IsOptional` deixa `null` chegar ao serviço; antes isto chamava
       // `null.trim()` e a requisição terminava em 500.
@@ -56,7 +62,7 @@ describe('MedicamentosService', () => {
 
     it('should clear the note when it comes as an empty string', async () => {
       const { pool, query } = criarPoolMock([[gravado], [{ ...gravado, observacoes: null }]]);
-      const service = new MedicamentosService(pool, vinculosMock);
+      const service = new MedicamentosService(pool, vinculosMock, avisosMock);
 
       await service.atualizar(nutricionista, '1', { observacoes: '   ' }, '5');
 
@@ -65,7 +71,7 @@ describe('MedicamentosService', () => {
 
     it('should keep the stored note when the field is absent', async () => {
       const { pool, query } = criarPoolMock([[gravado], [gravado]]);
-      const service = new MedicamentosService(pool, vinculosMock);
+      const service = new MedicamentosService(pool, vinculosMock, avisosMock);
 
       await service.atualizar(nutricionista, '1', { dosagem: '12 UI' }, '5');
 
@@ -74,7 +80,7 @@ describe('MedicamentosService', () => {
 
     it('should trim the note before saving it', async () => {
       const { pool, query } = criarPoolMock([[gravado], [gravado]]);
-      const service = new MedicamentosService(pool, vinculosMock);
+      const service = new MedicamentosService(pool, vinculosMock, avisosMock);
 
       await service.atualizar(nutricionista, '1', { observacoes: '  jejum  ' }, '5');
 

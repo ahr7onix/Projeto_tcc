@@ -4,6 +4,12 @@ import type { JwtPayload } from '../../common/guards/jwt.guard';
 import { VinculosService } from '../vinculos/vinculos.service';
 import { AntropometriaService } from './antropometria.service';
 import { CreateAntropometriaDto } from './dto/create-antropometria.dto';
+import type { AvisosService } from '../avisos/avisos.service';
+
+const avisosMock = {
+  mudancaDoPaciente: () => undefined,
+  convite: () => undefined,
+} as unknown as AvisosService;
 
 function criarPoolMock(respostas: unknown[][]) {
   const query = jest.fn();
@@ -32,7 +38,7 @@ describe('AntropometriaService', () => {
   describe('listar', () => {
     it('should clamp the limit to the accepted range', async () => {
       const { pool, query } = criarPoolMock([[{ genero: 'feminino' }], [], [{ genero: 'feminino' }], []]);
-      const service = new AntropometriaService(pool, criarVinculosMock());
+      const service = new AntropometriaService(pool, criarVinculosMock(), avisosMock);
 
       await service.listar(PACIENTE, undefined, 9000);
       await service.listar(PACIENTE, undefined, 0);
@@ -46,7 +52,7 @@ describe('AntropometriaService', () => {
         [{ genero: 'outro' }],
         [{ id_antropometria: 1, circ_cintura: '96', circ_quadril: '100', imc: '31.2' }],
       ]);
-      const service = new AntropometriaService(pool, criarVinculosMock());
+      const service = new AntropometriaService(pool, criarVinculosMock(), avisosMock);
 
       const { data } = await service.listar(PACIENTE);
 
@@ -62,7 +68,7 @@ describe('AntropometriaService', () => {
   describe('evolucao', () => {
     it('should return variacaoPeso null with a single weighing', async () => {
       const { pool } = criarPoolMock([[{ data_medicao: '2026-07-01', peso: '80', imc: null, circ_cintura: null }]]);
-      const service = new AntropometriaService(pool, criarVinculosMock());
+      const service = new AntropometriaService(pool, criarVinculosMock(), avisosMock);
 
       const evolucao = await service.evolucao(PACIENTE);
 
@@ -78,7 +84,7 @@ describe('AntropometriaService', () => {
           { data_medicao: '2026-07-01', peso: '80.7', imc: '27.9', circ_cintura: '90' },
         ],
       ]);
-      const service = new AntropometriaService(pool, criarVinculosMock());
+      const service = new AntropometriaService(pool, criarVinculosMock(), avisosMock);
 
       const evolucao = await service.evolucao(PACIENTE);
 
@@ -92,7 +98,7 @@ describe('AntropometriaService', () => {
   describe('criar', () => {
     it('should refuse an empty measurement', async () => {
       const { pool, query } = criarPoolMock([]);
-      const service = new AntropometriaService(pool, criarVinculosMock());
+      const service = new AntropometriaService(pool, criarVinculosMock(), avisosMock);
 
       await expect(
         service.criar(PACIENTE, { observacao: 'em jejum' } as CreateAntropometriaDto),
@@ -106,7 +112,7 @@ describe('AntropometriaService', () => {
         [{ id_antropometria: 7, peso: '80.7', altura: '1.75', imc: '26.3' }],
         [],
       ]);
-      const service = new AntropometriaService(pool, criarVinculosMock());
+      const service = new AntropometriaService(pool, criarVinculosMock(), avisosMock);
 
       await service.criar(PACIENTE, { peso: 80.7 } as CreateAntropometriaDto);
 
@@ -120,7 +126,7 @@ describe('AntropometriaService', () => {
         [{ genero: 'masculino' }],
         [{ id_antropometria: 8, circ_cintura: '92' }],
       ]);
-      const service = new AntropometriaService(pool, criarVinculosMock());
+      const service = new AntropometriaService(pool, criarVinculosMock(), avisosMock);
 
       await service.criar(PACIENTE, { circCintura: 92 } as CreateAntropometriaDto);
 
@@ -134,6 +140,7 @@ describe('AntropometriaService', () => {
       const service = new AntropometriaService(
         { query } as unknown as Pool,
         criarVinculosMock(),
+        avisosMock,
       );
 
       await expect(service.remover(PACIENTE, '99')).rejects.toThrow(NotFoundException);

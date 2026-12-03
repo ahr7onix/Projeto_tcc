@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { PG_POOL } from '../../database/database.module';
 import type { JwtPayload } from '../../common/guards/jwt.guard';
+import { AvisosService } from '../avisos/avisos.service';
 import { VinculosService } from '../vinculos/vinculos.service';
 import { CreateRestricaoDto } from './dto/create-restricao.dto';
 import { UpdateRestricaoDto } from './dto/update-restricao.dto';
@@ -11,6 +12,7 @@ export class RestricoesService {
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
     private readonly vinculos: VinculosService,
+    private readonly avisos: AvisosService,
   ) {}
 
   private mapRestricao(r: Record<string, any>) {
@@ -35,7 +37,10 @@ export class RestricoesService {
   }
 
   async criar(user: JwtPayload, dto: CreateRestricaoDto) {
-    const { idPaciente } = await this.vinculos.resolverPacienteAlvo(user, dto.pacienteId);
+    const { idPaciente, idUsuarioPaciente } = await this.vinculos.resolverPacienteAlvo(
+      user,
+      dto.pacienteId,
+    );
 
     const { rows } = await this.pool.query(
       `INSERT INTO restricao_alimentar (id_paciente, descricao)
@@ -44,6 +49,7 @@ export class RestricoesService {
       [idPaciente, dto.descricao.trim()],
     );
 
+    this.avisos.mudancaDoPaciente(user, idUsuarioPaciente, 'restricao');
     return this.mapRestricao(rows[0]);
   }
 
@@ -62,7 +68,10 @@ export class RestricoesService {
     dto: UpdateRestricaoDto,
     pacienteId?: string,
   ) {
-    const { idPaciente } = await this.vinculos.resolverPacienteAlvo(user, pacienteId);
+    const { idPaciente, idUsuarioPaciente } = await this.vinculos.resolverPacienteAlvo(
+      user,
+      pacienteId,
+    );
     await this.buscarDoPaciente(idPaciente, id);
 
     const { rows } = await this.pool.query(
@@ -72,6 +81,7 @@ export class RestricoesService {
       [id, idPaciente, dto.descricao.trim()],
     );
 
+    this.avisos.mudancaDoPaciente(user, idUsuarioPaciente, 'restricao');
     return this.mapRestricao(rows[0]);
   }
 
@@ -80,7 +90,10 @@ export class RestricoesService {
    * só uma lista de preferências que o paciente mantém atualizada.
    */
   async remover(user: JwtPayload, id: string, pacienteId?: string) {
-    const { idPaciente } = await this.vinculos.resolverPacienteAlvo(user, pacienteId);
+    const { idPaciente, idUsuarioPaciente } = await this.vinculos.resolverPacienteAlvo(
+      user,
+      pacienteId,
+    );
     await this.buscarDoPaciente(idPaciente, id);
 
     await this.pool.query(
@@ -88,6 +101,7 @@ export class RestricoesService {
       [id, idPaciente],
     );
 
+    this.avisos.mudancaDoPaciente(user, idUsuarioPaciente, 'restricao');
     return { ok: true };
   }
 }

@@ -193,6 +193,7 @@ input::placeholder, textarea::placeholder {
   0%, 60%, 100% { opacity: .25; transform: translateY(0); }
   30% { opacity: 1; transform: translateY(-3px); }
 }
+.msg-bolha .msg-typing-dot { width: 7px; height: 7px; }
 .msg-typing-dot {
   width: 5px; height: 5px; border-radius: 50%;
   background: currentColor; display: inline-block;

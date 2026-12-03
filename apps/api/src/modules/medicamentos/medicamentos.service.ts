@@ -6,6 +6,7 @@ import {
 import type { Pool } from 'pg';
 import { PG_POOL } from '../../database/database.module';
 import type { JwtPayload } from '../../common/guards/jwt.guard';
+import { AvisosService } from '../avisos/avisos.service';
 import { VinculosService } from '../vinculos/vinculos.service';
 import { CreateMedicamentoDto } from './dto/create-medicamento.dto';
 import { UpdateMedicamentoDto } from './dto/update-medicamento.dto';
@@ -15,6 +16,7 @@ export class MedicamentosService {
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
     private readonly vinculos: VinculosService,
+    private readonly avisos: AvisosService,
   ) {}
 
   private mapMedicamento(r: Record<string, any>) {
@@ -51,7 +53,7 @@ export class MedicamentosService {
   }
 
   async criar(user: JwtPayload, dto: CreateMedicamentoDto) {
-    const { idPaciente } = await this.vinculos.resolverPacienteAlvo(
+    const { idPaciente, idUsuarioPaciente } = await this.vinculos.resolverPacienteAlvo(
       user,
       dto.pacienteId,
     );
@@ -71,6 +73,7 @@ export class MedicamentosService {
       ],
     );
 
+    this.avisos.mudancaDoPaciente(user, idUsuarioPaciente, 'medicamento');
     return this.mapMedicamento(rows[0]);
   }
 
@@ -89,7 +92,10 @@ export class MedicamentosService {
     dto: UpdateMedicamentoDto,
     pacienteId?: string,
   ) {
-    const { idPaciente } = await this.vinculos.resolverPacienteAlvo(user, pacienteId);
+    const { idPaciente, idUsuarioPaciente } = await this.vinculos.resolverPacienteAlvo(
+      user,
+      pacienteId,
+    );
     const atual = await this.buscarDoPaciente(idPaciente, id);
 
     const { rows } = await this.pool.query(
@@ -114,6 +120,7 @@ export class MedicamentosService {
       ],
     );
 
+    this.avisos.mudancaDoPaciente(user, idUsuarioPaciente, 'medicamento');
     return this.mapMedicamento(rows[0]);
   }
 
@@ -123,7 +130,10 @@ export class MedicamentosService {
    * apagados junto (ON DELETE CASCADE).
    */
   async suspender(user: JwtPayload, id: string, pacienteId?: string) {
-    const { idPaciente } = await this.vinculos.resolverPacienteAlvo(user, pacienteId);
+    const { idPaciente, idUsuarioPaciente } = await this.vinculos.resolverPacienteAlvo(
+      user,
+      pacienteId,
+    );
     await this.buscarDoPaciente(idPaciente, id);
 
     const { rows } = await this.pool.query(
@@ -132,6 +142,7 @@ export class MedicamentosService {
       [id, idPaciente],
     );
 
+    this.avisos.mudancaDoPaciente(user, idUsuarioPaciente, 'medicamento');
     return this.mapMedicamento(rows[0]);
   }
 }

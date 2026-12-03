@@ -54,7 +54,28 @@ export interface SinalRegistro {
   registro: 'glicemia' | 'refeicao';
 }
 
-export type Sinal = SinalDigitando | SinalLeitura | SinalRegistro;
+/**
+ * A nutricionista mudou algo do paciente (plano, lembretes...) ou mandou
+ * convite. O app mostra o aviso e recarrega a parte que mudou. O texto é
+ * genérico de propósito: o dado em si vem pelas rotas de sempre.
+ */
+export interface SinalAviso {
+  tipo: 'aviso';
+  paraUsuarioId: string;
+  assunto: AssuntoAviso;
+  titulo: string;
+  corpo: string;
+}
+
+export type AssuntoAviso =
+  | 'convite'
+  | 'plano'
+  | 'lembrete'
+  | 'medicamento'
+  | 'restricao'
+  | 'medida';
+
+export type Sinal = SinalDigitando | SinalLeitura | SinalRegistro | SinalAviso;
 
 /**
  * Barramento em memória que liga quem envia uma mensagem a quem está com a
@@ -100,6 +121,9 @@ export class MensagensEventosService {
       map((s): MessageEvent => {
         if (s.tipo === 'registro') {
           return { type: 'registro', data: { pacienteId: s.pacienteId, registro: s.registro } };
+        }
+        if (s.tipo === 'aviso') {
+          return { type: 'aviso', data: { assunto: s.assunto, titulo: s.titulo, corpo: s.corpo } };
         }
         return s.tipo === 'digitando'
           ? {
