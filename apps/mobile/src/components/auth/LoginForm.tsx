@@ -27,6 +27,7 @@ import {
 } from '@/hooks/use-auth';
 import {
   entrarComGoogleNativo,
+  googleBloqueadoNoExpoGo,
   isGoogleAuthConfigured,
   mountGoogleWebButton,
   useNativeGoogleAuthRequest,
@@ -172,6 +173,12 @@ export function LoginForm({ initialMode = 'login' }: Props) {
 
   const handleGoogleNative = async () => {
     setGoogleError(null);
+    if (googleBloqueadoNoExpoGo()) {
+      setGoogleError(
+        'O Google não permite entrar pelo Expo Go. Aqui, use e-mail e senha; o login com Google funciona no APK.',
+      );
+      return;
+    }
     if (!googleConfigured) {
       Alert.alert(
         'Google não configurado',
@@ -239,7 +246,10 @@ export function LoginForm({ initialMode = 'login' }: Props) {
     <SocialButton
       provider="google"
       loading={loginGoogle.isPending}
-      disabled={!googleRequest || pending}
+      // Só o caminho do expo-auth-session depende do pedido estar pronto.
+      disabled={
+        pending || (!googleRequest && !usaGoogleNativo() && !googleBloqueadoNoExpoGo())
+      }
       onPress={() => handleSocial('google')}
     />
   );
