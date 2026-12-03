@@ -16,6 +16,7 @@ import { GlicemicStatusBanner } from '@/components/GlicemicStatusBanner';
 import { useAccessibleMode } from '@/hooks/use-accessible-mode';
 import { useGlycemicWatch } from '@/hooks/use-glycemic-watch';
 import { listarRegistros, type RegistroItem } from '@/lib/api/registros';
+import { AvatarPerfil } from '@/components/AvatarPerfil';
 import { useAuthStore } from '@/stores/auth';
 import { colors, radius, spacing, typography } from '@/lib/theme';
 
@@ -225,9 +226,7 @@ export default function HomeScreen() {
             accessibilityLabel="Abrir perfil"
             hitSlop={8}
           >
-            <Text style={styles.avatarText}>
-              {(user?.nome ?? '?').charAt(0).toUpperCase()}
-            </Text>
+            <AvatarPerfil tamanho={42} fundo={colors.primarySoft} corTexto={colors.primary} />
           </Pressable>
         </View>
 
@@ -465,11 +464,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  avatarText: {
-    ...typography.h3,
-    color: colors.primary,
-    fontSize: 16,
   },
   scrollView: { flex: 1 },
   scroll: {

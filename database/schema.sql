@@ -25,7 +25,11 @@ CREATE TABLE usuario (
     tipo         tipo_usuario NOT NULL,
     criado_em    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    desativado_em TIMESTAMPTZ                            -- NULL = conta ativa (soft delete)
+    desativado_em TIMESTAMPTZ,                           -- NULL = conta ativa (soft delete)
+    foto         BYTEA,                                  -- foto de perfil (até 100 KB, migration 020)
+    foto_tipo    VARCHAR(20),
+    foto_atualizada_em TIMESTAMPTZ,
+    CONSTRAINT chk_usuario_foto_tamanho CHECK (foto IS NULL OR octet_length(foto) <= 102400)
 );
 
 CREATE INDEX idx_usuario_ativo ON usuario(id_usuario) WHERE desativado_em IS NULL;

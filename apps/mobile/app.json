@@ -41,6 +41,14 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "O NutriCare usa suas fotos só para a foto do seu perfil.",
+          "cameraPermission": "O NutriCare usa a câmera só para tirar a foto do seu perfil.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
