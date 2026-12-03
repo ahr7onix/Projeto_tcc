@@ -119,6 +119,13 @@ export function usaGoogleNativo(): boolean {
   return Platform.OS === 'android' && !RODANDO_NO_EXPO_GO;
 }
 
+// O Google recusa o login pelo Expo Go: o Expo Go não tem o módulo nativo e o
+// Google não aceita o endereço de volta dele (exp://) num Client ID web, então a
+// página do Google abria e mostrava "Erro 400". A tela avisa em vez de abrir.
+export function googleBloqueadoNoExpoGo(): boolean {
+  return Platform.OS !== 'web' && RODANDO_NO_EXPO_GO;
+}
+
 // Devolve o id_token, ou null se a pessoa fechou a escolha de conta.
 export async function entrarComGoogleNativo(): Promise<string | null> {
   // Carregado só aqui: no Expo Go o módulo quebra assim que é importado.
