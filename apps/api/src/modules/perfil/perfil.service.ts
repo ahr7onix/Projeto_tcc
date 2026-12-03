@@ -12,6 +12,13 @@ import { normalizarDataNascimento } from '../../common/data-nascimento';
 import { perfilEstaCompleto } from '../../common/perfil-completo';
 import { SessoesService } from '../../common/sessoes/sessoes.service';
 
+/**
+ * Em base64 a foto cresce um terço, e o corpo da requisição tem teto de 100 KB
+ * (padrão do Express): 70 KB é o que cabe. O CHECK da migration 020 (100 KB)
+ * é só a trava final do banco.
+ */
+const TAMANHO_MAXIMO_FOTO = 70 * 1024;
+
 @Injectable()
 export class PerfilService {
   constructor(
@@ -126,6 +133,69 @@ export class PerfilService {
     });
 
     return { message: 'Conta desativada. Seus dados de saúde foram preservados.' };
+  }
+
+  /** A foto volta pronta para a tag de imagem, ou `null` se não houver. */
+  async getFoto(idUsuario: string) {
+    const { rows } = await this.pool.query<{
+      foto: Buffer | null;
+      foto_tipo: string | null;
+      foto_atualizada_em: Date | null;
+    }>(
+      'SELECT foto, foto_tipo, foto_atualizada_em FROM usuario WHERE id_usuario = $1',
+      [idUsuario],
+    );
+    const r = rows[0];
+    if (!r?.foto || !r.foto_tipo) return { foto: null, atualizadaEm: null };
+    return {
+      foto: `data:${r.foto_tipo};base64,${r.foto.toString('base64')}`,
+      atualizadaEm: r.foto_atualizada_em,
+    };
+  }
+
+  /**
+   * Recebe a imagem em base64 (com ou sem o prefixo `data:`). O tipo é
+   * descoberto pelos primeiros bytes, não pelo que o aparelho diz: assim só
+   * JPEG e PNG de verdade entram no banco.
+   */
+  async salvarFoto(idUsuario: string, imagem: string) {
+    const base64 = imagem.replace(/^data:[^;]+;base64,/, '').replace(/\s/g, '');
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) {
+      throw new BadRequestException('Imagem inválida');
+    }
+    const bytes = Buffer.from(base64, 'base64');
+    const tipo = this.tipoDaImagem(bytes);
+    if (!tipo) throw new BadRequestException('Envie uma foto em JPEG ou PNG');
+    if (bytes.length > TAMANHO_MAXIMO_FOTO) {
+      throw new BadRequestException('A foto ficou grande demais. Tente outra.');
+    }
+
+    await this.pool.query(
+      `UPDATE usuario
+          SET foto = $2, foto_tipo = $3, foto_atualizada_em = NOW(), atualizado_em = NOW()
+        WHERE id_usuario = $1`,
+      [idUsuario, bytes, tipo],
+    );
+    return this.getFoto(idUsuario);
+  }
+
+  async removerFoto(idUsuario: string) {
+    await this.pool.query(
+      `UPDATE usuario
+          SET foto = NULL, foto_tipo = NULL, foto_atualizada_em = NULL, atualizado_em = NOW()
+        WHERE id_usuario = $1`,
+      [idUsuario],
+    );
+    return { foto: null, atualizadaEm: null };
+  }
+
+  private tipoDaImagem(bytes: Buffer): string | null {
+    if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+      return 'image/jpeg';
+    }
+    const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    if (bytes.length > 8 && png.every((b, i) => bytes[i] === b)) return 'image/png';
+    return null;
   }
 
   async getPacienteData(idUsuario: string) {

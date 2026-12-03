@@ -11,7 +11,7 @@ import { SessoesService } from '../sessoes/sessoes.service';
 export interface JwtPayload {
   sub: string;
   email: string;
-  role: 'paciente' | 'nutricionista' | 'administrador';
+  role: 'paciente' | 'nutricionista';
   /** Sessão (linha de `refresh_token`) que emitiu o token. */
   sid?: string;
 }

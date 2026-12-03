@@ -8,11 +8,10 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 
 const DESTINO_POR_PERFIL: Record<string, string> = {
   nutricionista: '/inicio',
-  administrador: '/admin',
 }
 
 const ERRO_PERFIL =
-  'Esta plataforma é exclusiva para nutricionistas e administradores. Use o aplicativo mobile para acesso como paciente.'
+  'Esta plataforma é exclusiva para nutricionistas. Use o aplicativo mobile para acesso como paciente.'
 
 declare global {
   interface Window {
@@ -47,9 +46,9 @@ export default function LoginPage() {
   const [regCrn, setRegCrn] = useState('')
   const [regError, setRegError] = useState<string | null>(null)
   const [regLoading, setRegLoading] = useState(false)
-  // Cadastro de nutricionista não abre sessão: fica aguardando a administração
-  // conferir o CRN. A tela avisa isso em vez de entrar no painel.
-  const [aguardandoAprovacao, setAguardandoAprovacao] = useState<string | null>(null)
+  // Só com CADASTRO_TESTE_ABERTO na API: o cadastro não abre sessão e a tela
+  // mostra o login da conta de teste do app. Fora disso o cadastro já entra.
+  const [avisoCadastro, setAvisoCadastro] = useState<string | null>(null)
 
   const loginGoogleRef = useRef<HTMLDivElement | null>(null)
   const signupGoogleRef = useRef<HTMLDivElement | null>(null)
@@ -75,8 +74,8 @@ export default function LoginPage() {
       })
       // `cadastroTeste`: cadastro aberto para teste (CADASTRO_TESTE_ABERTO na
       // API). A conta já está liberada; o aviso traz o login do app.
-      if (data.aguardandoAprovacao || data.cadastroTeste) {
-        setAguardandoAprovacao(data.message)
+      if (data.cadastroTeste) {
+        setAvisoCadastro(data.message)
         return
       }
       const destino = DESTINO_POR_PERFIL[data.user.role]
@@ -202,8 +201,8 @@ export default function LoginPage() {
         senha: regSenha,
         crn: regCrn.trim() || undefined,
       })
-      if (data.aguardandoAprovacao || data.cadastroTeste) {
-        setAguardandoAprovacao(data.message)
+      if (data.cadastroTeste) {
+        setAvisoCadastro(data.message)
         setNome('')
         setRegEmail('')
         setRegSenha('')
@@ -278,7 +277,7 @@ export default function LoginPage() {
             <div className={styles.brand}>NutriCare</div>
             <h1 className={styles.title}>Criar conta</h1>
             {regError && <div className={styles.error}>{regError}</div>}
-            {aguardandoAprovacao && <div style={avisoAprovacao}>{aguardandoAprovacao}</div>}
+            {avisoCadastro && <div style={avisoCadastroEstilo}>{avisoCadastro}</div>}
 
             {googleSlot(signupGoogleRef, isSignUp)}
 
@@ -339,7 +338,7 @@ export default function LoginPage() {
             <div className={styles.brand}>NutriCare</div>
             <h1 className={styles.title}>Bem-vindo de volta</h1>
             {loginError && <div className={styles.error}>{loginError}</div>}
-            {aguardandoAprovacao && <div style={avisoAprovacao}>{aguardandoAprovacao}</div>}
+            {avisoCadastro && <div style={avisoCadastroEstilo}>{avisoCadastro}</div>}
 
             {googleSlot(loginGoogleRef, !isSignUp)}
 
@@ -448,7 +447,7 @@ function EyeOffIcon() {
 
 // Mesmo desenho da caixa de erro, nas cores de sucesso: não é erro, é o
 // próximo passo do cadastro.
-const avisoAprovacao: React.CSSProperties = {
+const avisoCadastroEstilo: React.CSSProperties = {
   width: '100%',
   margin: '4px 0 8px',
   padding: '10px 12px',

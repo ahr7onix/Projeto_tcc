@@ -4,7 +4,11 @@ import { router } from 'expo-router';
 import * as Updates from 'expo-updates';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { AvatarPerfil } from '@/components/AvatarPerfil';
 import { Card } from '@/components/Card';
+import { CHAVE_DADOS_PACIENTE, getPacienteData } from '@/lib/api/perfil';
+import { SEXOS, TIPOS_DIABETES } from '@/types/auth';
 import { NutricionistasVinculados } from '@/components/NutricionistasVinculados';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { logout } from '@/lib/api/auth';
@@ -47,8 +51,11 @@ const suporteItems: MenuItem[] = [
 
 export default function PerfilScreen() {
   const { user, signOut } = useAuthStore();
-  const initial = (user?.nome ?? '?').charAt(0).toUpperCase();
   const role = 'Paciente';
+  const { data: dados } = useQuery({
+    queryKey: CHAVE_DADOS_PACIENTE,
+    queryFn: getPacienteData,
+  });
 
   // Revoga o refresh token no servidor antes de limpar o aparelho; se a rede
   // falhar, o logout local acontece do mesmo jeito.
@@ -60,9 +67,17 @@ export default function PerfilScreen() {
   return (
     <ScreenContainer eyebrow="Sua conta" title="Perfil">
       <View style={styles.heroCard}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initial}</Text>
-        </View>
+        <Pressable
+          onPress={() => router.push('/(tabs)/perfil/editar' as never)}
+          accessibilityRole="button"
+          accessibilityLabel="Trocar foto de perfil"
+          hitSlop={6}
+        >
+          <AvatarPerfil tamanho={88} style={styles.avatar} />
+          <View style={styles.avatarCamera}>
+            <Ionicons name="camera" size={14} color={colors.textInverse} />
+          </View>
+        </Pressable>
         <Text style={styles.name}>{user?.nome ?? '—'}</Text>
         <Text style={styles.email}>{user?.email ?? '—'}</Text>
         <View style={styles.roleTag}>
@@ -70,6 +85,31 @@ export default function PerfilScreen() {
           <Text style={styles.roleText}>{role}</Text>
         </View>
       </View>
+
+      <Card title="Dados de saúde">
+        {dados ? (
+          <View style={styles.dadosGrade}>
+            {itensDeSaude(dados).map((item) => (
+              <View key={item.rotulo} style={styles.dadoItem}>
+                <Text style={styles.dadoRotulo}>{item.rotulo}</Text>
+                <Text style={[styles.dadoValor, !item.valor && styles.dadoVazio]}>
+                  {item.valor ?? 'Não informado'}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text style={styles.dadoVazio}>Carregando…</Text>
+        )}
+        <Pressable
+          style={styles.dadosEditar}
+          onPress={() => router.push('/(tabs)/perfil/editar' as never)}
+          accessibilityRole="button"
+        >
+          <Ionicons name="create-outline" size={16} color={colors.primary} />
+          <Text style={styles.dadosEditarTexto}>Editar dados</Text>
+        </Pressable>
+      </Card>
 
       <NutricionistasVinculados />
 
@@ -117,6 +157,40 @@ export default function PerfilScreen() {
   );
 }
 
+interface DadosPaciente {
+  dataNascimento: string | null;
+  sexo: string | null;
+  tipoDiabetes: string | null;
+  peso: number | null;
+  altura: number | null;
+}
+
+function idade(iso: string): number | null {
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const hoje = new Date();
+  let anos = hoje.getFullYear() - Number(m[1]);
+  const mes = hoje.getMonth() + 1;
+  if (mes < Number(m[2]) || (mes === Number(m[2]) && hoje.getDate() < Number(m[3]))) anos -= 1;
+  return anos;
+}
+
+/** O que o cadastro já tem, para a pessoa conferir sem abrir a edição. */
+function itensDeSaude(d: DadosPaciente): { rotulo: string; valor: string | null }[] {
+  const anos = d.dataNascimento ? idade(d.dataNascimento) : null;
+  const num = (v: number, casas: number) => v.toFixed(casas).replace('.', ',');
+  return [
+    { rotulo: 'Idade', valor: anos !== null ? `${anos} anos` : null },
+    { rotulo: 'Sexo', valor: SEXOS.find((s) => s.value === d.sexo)?.label ?? null },
+    {
+      rotulo: 'Diabetes',
+      valor: TIPOS_DIABETES.find((t) => t.value === d.tipoDiabetes)?.label ?? null,
+    },
+    { rotulo: 'Peso', valor: d.peso ? `${num(d.peso, 1)} kg` : null },
+    { rotulo: 'Altura', valor: d.altura ? `${num(d.altura, 2)} m` : null },
+  ];
+}
+
 // Versão do app e, se o código veio pela atualização da internet, a data dela:
 // é como se confere no celular que a atualização nova já chegou.
 function textoDaVersao(): string {
@@ -138,20 +212,36 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
     boxShadow: '0 1px 2px rgba(16, 24, 40, 0.04)',
     elevation: 2,
   },
-  avatarText: {
-    fontSize: 30,
-    fontWeight: '700',
-    color: colors.textInverse,
+  avatarCamera: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 28,
+    height: 28,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primaryDark,
+    borderWidth: 2,
+    borderColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  dadosGrade: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md },
+  dadoItem: { width: '50%', gap: 2, paddingRight: spacing.sm },
+  dadoRotulo: { ...typography.caption, color: colors.textMuted },
+  dadoValor: { ...typography.body, color: colors.text, fontWeight: '600' },
+  dadoVazio: { ...typography.caption, color: colors.textMuted, fontWeight: '400' },
+  dadosEditar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    marginTop: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  dadosEditarTexto: { fontSize: 13, fontWeight: '700', color: colors.primary },
   name: {
     ...typography.h2,
     color: colors.text,

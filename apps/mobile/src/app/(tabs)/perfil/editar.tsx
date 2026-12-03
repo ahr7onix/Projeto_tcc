@@ -13,8 +13,18 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
+import { AvatarPerfil, CHAVE_FOTO, useMinhaFoto } from '@/components/AvatarPerfil';
 import { useAuthStore } from '@/stores/auth';
-import { getPacienteData, updatePacienteData, updatePerfil } from '@/lib/api/perfil';
+import {
+  CHAVE_DADOS_PACIENTE,
+  getPacienteData,
+  removerFoto,
+  salvarFoto,
+  updatePacienteData,
+  updatePerfil,
+} from '@/lib/api/perfil';
+import { escolherFoto, type OrigemFoto } from '@/lib/foto-perfil';
 import { SEXOS, TIPOS_DIABETES } from '@/types/auth';
 import { colors, radius, spacing } from '@/lib/theme';
 
@@ -43,6 +53,54 @@ export default function EditarPerfilScreen() {
   const [restricoes, setRestricoes] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [mexendoFoto, setMexendoFoto] = useState(false);
+  const queryClient = useQueryClient();
+  const { data: foto } = useMinhaFoto();
+
+  // A foto é salva na hora, separada do botão "Salvar alterações": é o que a
+  // pessoa espera ao escolher uma imagem.
+  const trocarFoto = async (origem: OrigemFoto) => {
+    setMexendoFoto(true);
+    try {
+      const escolha = await escolherFoto(origem);
+      if (!escolha.ok) {
+        if (escolha.motivo === 'sem-permissao') {
+          Alert.alert(
+            'Sem permissão',
+            origem === 'camera'
+              ? 'Permita o uso da câmera nas configurações do celular para tirar a foto.'
+              : 'Permita o acesso às fotos nas configurações do celular para escolher uma.',
+          );
+        }
+        return;
+      }
+      queryClient.setQueryData(CHAVE_FOTO, await salvarFoto(escolha.base64));
+    } catch {
+      Alert.alert('Erro', 'Não foi possível salvar a foto. Tente novamente.');
+    } finally {
+      setMexendoFoto(false);
+    }
+  };
+
+  const tirarFoto = () => {
+    Alert.alert('Remover foto', 'Sua foto de perfil será apagada.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Remover',
+        style: 'destructive',
+        onPress: async () => {
+          setMexendoFoto(true);
+          try {
+            queryClient.setQueryData(CHAVE_FOTO, await removerFoto());
+          } catch {
+            Alert.alert('Erro', 'Não foi possível remover a foto. Tente novamente.');
+          } finally {
+            setMexendoFoto(false);
+          }
+        },
+      },
+    ]);
+  };
 
   useEffect(() => {
     getPacienteData()
@@ -78,6 +136,7 @@ export default function EditarPerfilScreen() {
         altura: altura ? Number(altura.replace(',', '.')) : undefined,
         restricoesAlergias: restricoes || undefined,
       });
+      queryClient.invalidateQueries({ queryKey: CHAVE_DADOS_PACIENTE });
       Alert.alert('Salvo', 'Perfil atualizado com sucesso.', [
         { text: 'OK', onPress: () => router.back() },
       ]);
@@ -111,6 +170,49 @@ export default function EditarPerfilScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          {/* Foto */}
+          <View style={styles.fotoBloco}>
+            <View>
+              <AvatarPerfil tamanho={96} />
+              {mexendoFoto && (
+                <View style={styles.fotoCarregando}>
+                  <ActivityIndicator color={colors.textInverse} />
+                </View>
+              )}
+            </View>
+            <View style={styles.fotoBotoes}>
+              <Pressable
+                style={styles.fotoBtn}
+                onPress={() => trocarFoto('galeria')}
+                disabled={mexendoFoto}
+                accessibilityRole="button"
+              >
+                <Ionicons name="images-outline" size={16} color={colors.primary} />
+                <Text style={styles.fotoBtnText}>Galeria</Text>
+              </Pressable>
+              <Pressable
+                style={styles.fotoBtn}
+                onPress={() => trocarFoto('camera')}
+                disabled={mexendoFoto}
+                accessibilityRole="button"
+              >
+                <Ionicons name="camera-outline" size={16} color={colors.primary} />
+                <Text style={styles.fotoBtnText}>Câmera</Text>
+              </Pressable>
+              {foto?.foto ? (
+                <Pressable
+                  style={[styles.fotoBtn, styles.fotoBtnPerigo]}
+                  onPress={tirarFoto}
+                  disabled={mexendoFoto}
+                  accessibilityRole="button"
+                  accessibilityLabel="Remover foto"
+                >
+                  <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+
           {/* Nome */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Dados pessoais</Text>
@@ -261,6 +363,28 @@ const styles = StyleSheet.create({
 
   scroll: { flex: 1, backgroundColor: colors.backgroundAlt, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   content: { padding: spacing.xl, gap: spacing.lg, paddingBottom: 48 },
+
+  fotoBloco: { alignItems: 'center', gap: spacing.md },
+  fotoCarregando: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fotoBotoes: { flexDirection: 'row', gap: spacing.sm },
+  fotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+    minHeight: 40,
+  },
+  fotoBtnPerigo: { backgroundColor: colors.dangerSoft },
+  fotoBtnText: { fontSize: 13, fontWeight: '700', color: colors.primary },
 
   section: { gap: spacing.md },
   sectionTitle: { fontSize: 12, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },

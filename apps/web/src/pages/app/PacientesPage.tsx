@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { PageHeader, EmptyState, AlertBanner, Btn, Paginacao, usePaginacao } from '../../components/ui'
 import { api, extractError } from '../../lib/api'
+import { assinarMensagens } from '../../lib/mensagens-stream'
 import ConvidarPacienteModal from '../../components/ConvidarPacienteModal'
 import {
   cancelarConvite,
@@ -125,6 +126,18 @@ export default function PacientesPage() {
     return () => {
       cancelado = true
       clearTimeout(timer)
+    }
+  }, [busca, fetchPacientes])
+
+  // Paciente registrou glicemia ou refeição: a lista (último registro) recarrega na hora.
+  useEffect(() => {
+    let cancelado = false
+    const encerrar = assinarMensagens(() => undefined, {
+      aoRegistrar: () => { void fetchPacientes(busca, () => !cancelado) },
+    })
+    return () => {
+      cancelado = true
+      encerrar()
     }
   }, [busca, fetchPacientes])
 

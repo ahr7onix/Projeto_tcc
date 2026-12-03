@@ -7,6 +7,7 @@ import {
 import type { Pool } from 'pg';
 import { PG_POOL } from '../../database/database.module';
 import type { JwtPayload } from '../../common/guards/jwt.guard';
+import { AvisosService } from '../avisos/avisos.service';
 import { VinculosService } from '../vinculos/vinculos.service';
 import { CreateLembreteDto } from './dto/create-lembrete.dto';
 import { UpdateLembreteDto } from './dto/update-lembrete.dto';
@@ -18,6 +19,7 @@ export class LembretesService {
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
     private readonly vinculos: VinculosService,
+    private readonly avisos: AvisosService,
   ) {}
 
   private descreverQuando(r: Record<string, any>): string {
@@ -121,7 +123,7 @@ export class LembretesService {
   }
 
   async criar(user: JwtPayload, dto: CreateLembreteDto) {
-    const { idPaciente } = await this.vinculos.resolverPacienteAlvo(
+    const { idPaciente, idUsuarioPaciente } = await this.vinculos.resolverPacienteAlvo(
       user,
       dto.pacienteId,
     );
@@ -152,6 +154,7 @@ export class LembretesService {
       ],
     );
 
+    this.avisos.mudancaDoPaciente(user, idUsuarioPaciente, 'lembrete');
     return this.mapLembrete(rows[0]);
   }
 
@@ -180,7 +183,10 @@ export class LembretesService {
     dto: UpdateLembreteDto,
     pacienteId?: string,
   ) {
-    const { idPaciente } = await this.vinculos.resolverPacienteAlvo(user, pacienteId);
+    const { idPaciente, idUsuarioPaciente } = await this.vinculos.resolverPacienteAlvo(
+      user,
+      pacienteId,
+    );
     const atual = await this.buscarDoPaciente(idPaciente, id);
 
     const recorrente = dto.recorrente ?? atual.recorrente;
@@ -225,6 +231,7 @@ export class LembretesService {
       ],
     );
 
+    this.avisos.mudancaDoPaciente(user, idUsuarioPaciente, 'lembrete');
     return this.mapLembrete(rows[0]);
   }
 
@@ -249,12 +256,16 @@ export class LembretesService {
   }
 
   async remover(user: JwtPayload, id: string, pacienteId?: string) {
-    const { idPaciente } = await this.vinculos.resolverPacienteAlvo(user, pacienteId);
+    const { idPaciente, idUsuarioPaciente } = await this.vinculos.resolverPacienteAlvo(
+      user,
+      pacienteId,
+    );
     const { rowCount } = await this.pool.query(
       'DELETE FROM lembrete WHERE id_lembrete = $1 AND id_paciente = $2',
       [id, idPaciente],
     );
     if (!rowCount) throw new NotFoundException('Lembrete não encontrado');
+    this.avisos.mudancaDoPaciente(user, idUsuarioPaciente, 'lembrete');
     return { mensagem: 'Lembrete removido' };
   }
 }

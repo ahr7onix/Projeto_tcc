@@ -320,7 +320,7 @@ function ResultadoCadastro({ resultado }: { resultado: CadastroPacienteResultado
         <div style={alerta}>
           Cadastro de {paciente.nome} criado, mas este servidor não tem envio de e-mail
           configurado: o link para criar a senha não chegou. Depois que o e-mail estiver
-          configurado (docs/PUBLICAR.md), o paciente pode usar “Esqueci minha senha” no
+          configurado (Obsidian "TCC NutriCare/Publicar (Render, APK, e-mail)"), o paciente pode usar “Esqueci minha senha” no
           aplicativo com {paciente.email}.
         </div>
       )}

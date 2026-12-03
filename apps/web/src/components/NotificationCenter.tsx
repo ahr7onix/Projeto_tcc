@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { assinarMensagens, type EventoMensagem } from '../lib/mensagens-stream'
 import { api } from '../lib/api'
-import { listarAlertas, type Alerta } from '../lib/alertas'
+import { CLASSIFICACAO_LABEL, listarAlertas, type Alerta } from '../lib/alertas'
 import { type Mensagem } from '../lib/mensagens'
 import { repetirEnquantoVisivel } from '../lib/polling'
 import s from './layout/AppLayout.module.css'
@@ -42,7 +42,7 @@ export default function NotificationCenter({ lugarNaBarra }: { lugarNaBarra: HTM
         id: `notificacao-${item.id}`, tipo: 'informativo', prioridade: 'informativo', titulo: item.titulo, descricao: item.mensagem, criadoEm: item.criadoEm, lida: item.lida || lidas.has(`notificacao-${item.id}`),
       }))
       const clinicos: Item[] = (alertas as Alerta[]).map((alerta) => ({
-        id: `alerta-${alerta.id}`, tipo: 'alerta', prioridade: alerta.severidade === 'critico' ? 'critico' : 'atencao', titulo: alerta.severidade === 'critico' ? 'Alerta glicêmico crítico' : 'Alerta glicêmico', descricao: `${alerta.pacienteNome} registrou ${alerta.valor} mg/dL (${alerta.mensagem}).`, criadoEm: String(alerta.dataHora), pacienteId: alerta.pacienteId, pacienteNome: alerta.pacienteNome, lida: lidas.has(`alerta-${alerta.id}`),
+        id: `alerta-${alerta.id}`, tipo: 'alerta', prioridade: alerta.severidade === 'critico' ? 'critico' : 'atencao', titulo: alerta.severidade === 'critico' ? 'Alerta glicêmico crítico' : 'Alerta glicêmico', descricao: `${alerta.pacienteNome} registrou ${alerta.valor} mg/dL (${CLASSIFICACAO_LABEL[alerta.classificacao]}).`, criadoEm: String(alerta.dataHora), pacienteId: alerta.pacienteId, pacienteNome: alerta.pacienteNome, lida: lidas.has(`alerta-${alerta.id}`),
       }))
       const agora = Date.now()
       const semRegistro: Item[] = (pacientes.data.data as Paciente[]).filter((paciente) => !paciente.ultimoRegistro || agora - new Date(paciente.ultimoRegistro).getTime() >= 7 * 86400000).map((paciente) => ({
@@ -66,7 +66,7 @@ export default function NotificationCenter({ lugarNaBarra }: { lugarNaBarra: HTM
       setToast(item)
       window.setTimeout(() => setToast((atual) => atual?.id === item.id ? null : atual), 6000)
       void carregar()
-    })
+    }, { aoRegistrar: () => { void carregar() } })
     return () => { parar(); cancelar() }
   }, [carregar])
 

@@ -1,5 +1,5 @@
 // Teste de carga da API, sem dependências (Node 20+). Resultados e método em
-// docs/ANALISE_DESEMPENHO.md.
+// Obsidian "TCC NutriCare/Análise de desempenho".
 //
 // Só rode contra uma API ligada a banco DESCARTÁVEL, populado com
 // scripts/carga/popular-carga.sql: o teste grava glicemias e mensagens.
@@ -374,7 +374,7 @@ async function modoSse() {
 //
 // O login e o refresh seguravam uma conexão do pool e pediam outra antes de
 // soltar a primeira. Com o pool (10) inteiro preso assim, ninguém andava: a API
-// parava de falar com o banco até ser reiniciada. Ver docs/ANALISE_DESEMPENHO.md.
+// parava de falar com o banco até ser reiniciada. Ver Obsidian "TCC NutriCare/Análise de desempenho".
 
 async function modoTravamento() {
   const n = Number(opcao('n', '15'));

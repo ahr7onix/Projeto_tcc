@@ -5,7 +5,7 @@ interface User {
   id?: string
   nome: string
   email: string
-  role: 'nutricionista' | 'administrador'
+  role: 'nutricionista'
 }
 
 interface AuthContextType {

@@ -5,6 +5,7 @@ import GraficoLinha, { type PontoGrafico } from '../../components/GraficoLinha'
 import SaudePaciente from '../../components/SaudePaciente'
 import { CLASSIFICACAO_LABEL, MOMENTO_LABEL, type Classificacao, type Severidade } from '../../lib/alertas'
 import { api, extractError } from '../../lib/api'
+import { assinarMensagens } from '../../lib/mensagens-stream'
 import { contar } from '../../lib/texto'
 import s from './PacienteDetalhePage.module.css'
 
@@ -70,9 +71,10 @@ export default function PacienteDetalhePage() {
 
   useEffect(() => {
     let cancelado = false
-    async function carregar() {
+    async function carregar(silencioso = false) {
       try {
-        setLoading(true)
+        // Recarga pelo aviso ao vivo não troca a ficha pelo "carregando".
+        if (!silencioso) setLoading(true)
         setErro(null)
         const [pacRes, regRes, saudeRes] = await Promise.all([
           api.get(`/pacientes/${pacienteId}`),
@@ -90,8 +92,15 @@ export default function PacienteDetalhePage() {
       }
     }
     carregar()
+    // Este paciente registrou glicemia ou refeição: a ficha atualiza na hora.
+    const encerrar = assinarMensagens(() => undefined, {
+      aoRegistrar: (evento) => {
+        if (evento.pacienteId === pacienteId) void carregar(true)
+      },
+    })
     return () => {
       cancelado = true
+      encerrar()
     }
   }, [pacienteId])
 

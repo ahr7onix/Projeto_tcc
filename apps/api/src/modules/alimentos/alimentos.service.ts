@@ -15,7 +15,7 @@ import { CreateAlimentoDto } from './dto/create-alimento.dto';
 import { ImportarAlimentosDto } from './dto/importar-alimentos.dto';
 import { UpdateAlimentoDto } from './dto/update-alimento.dto';
 
-const PERFIS_EDITORES = ['administrador', 'nutricionista'];
+const PERFIS_EDITORES = ['nutricionista'];
 
 /** Nome de cada campo como a nutricionista o reconhece na planilha. */
 const ROTULOS_CAMPOS: Record<string, string> = {
@@ -100,7 +100,7 @@ export class AlimentosService {
   private podeEditar(user: JwtPayload) {
     if (!PERFIS_EDITORES.includes(user.role)) {
       throw new ForbiddenException(
-        'Apenas administradores e nutricionistas podem manter a tabela de alimentos',
+        'Apenas nutricionistas podem manter a tabela de alimentos',
       );
     }
   }

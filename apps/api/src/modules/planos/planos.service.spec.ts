@@ -5,6 +5,12 @@ import type { VinculosService } from '../vinculos/vinculos.service';
 import { PlanosService } from './planos.service';
 import type { CreatePlanoDto } from './dto/create-plano.dto';
 import type { UpdatePlanoDto } from './dto/update-plano.dto';
+import type { AvisosService } from '../avisos/avisos.service';
+
+const avisosMock = {
+  mudancaDoPaciente: () => undefined,
+  convite: () => undefined,
+} as unknown as AvisosService;
 
 /**
  * O serviço usa dois caminhos até o banco: `pool.query` para leitura e um
@@ -113,7 +119,7 @@ function criarServico(respostas: unknown[][] = [], respostasCliente: unknown[][]
   const garantirVinculo = jest.fn().mockResolvedValue(undefined);
   const existeVinculo = jest.fn().mockResolvedValue(true);
   const vinculos = { garantirVinculo, existeVinculo } as unknown as VinculosService;
-  return { service: new PlanosService(mock.pool, vinculos), ...mock, garantirVinculo };
+  return { service: new PlanosService(mock.pool, vinculos, avisosMock), ...mock, garantirVinculo };
 }
 
 function dtoBase(extra: Partial<CreatePlanoDto> = {}): CreatePlanoDto {
@@ -265,9 +271,9 @@ describe('PlanosService', () => {
   });
 
   describe('autorização por plano', () => {
-    it('should refuse the administrator before reading the plan', async () => {
+    it('should refuse an unknown profile before reading the plan', async () => {
       const { service, query } = criarServico([[linhaPlano()]]);
-      await expect(service.findOne('42', usuario('administrador'))).rejects.toThrow(
+      await expect(service.findOne('42', usuario('desconhecido' as JwtPayload['role']))).rejects.toThrow(
         ForbiddenException,
       );
       expect(query).not.toHaveBeenCalled();
@@ -418,9 +424,9 @@ describe('PlanosService', () => {
       expect(query).not.toHaveBeenCalled();
     });
 
-    it('should refuse the administrator', async () => {
+    it('should refuse an unknown profile', async () => {
       const { service, query } = criarServico([[]]);
-      await expect(service.findAtivo(usuario('administrador'), '3')).rejects.toThrow(
+      await expect(service.findAtivo(usuario('desconhecido' as JwtPayload['role']), '3')).rejects.toThrow(
         ForbiddenException,
       );
       expect(query).not.toHaveBeenCalled();

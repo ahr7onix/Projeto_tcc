@@ -2,7 +2,9 @@ import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQuery } from '@tanstack/react-query';
 import { useMensagensRealtime } from '@/hooks/use-mensagens-realtime';
+import { listarConversas } from '@/lib/api/mensagens';
 import { useAuthStore } from '@/stores/auth';
 import { colors } from '@/lib/theme';
 
@@ -15,6 +17,15 @@ export default function TabsLayout() {
   // Uma conexao para o app inteiro: a lista de conversas e a conversa aberta
   // recebem mensagem nova mesmo com o usuario em outra aba.
   useMensagensRealtime();
+
+  // Número vermelho na aba Mensagens. O canal ao vivo invalida ['conversas']
+  // a cada mensagem nova, e abrir a conversa zera o contador.
+  const { data: conversas } = useQuery({
+    queryKey: ['conversas'],
+    queryFn: listarConversas,
+    enabled: !!token,
+  });
+  const naoLidas = (conversas ?? []).reduce((soma, c) => soma + c.naoLidas, 0);
 
   if (isHydrated && !token) {
     return <Redirect href="/(auth)" />;
@@ -97,6 +108,8 @@ export default function TabsLayout() {
         name="mensagens/index"
         options={{
           title: 'Mensagens',
+          tabBarBadge: naoLidas > 0 ? (naoLidas > 99 ? '99+' : naoLidas) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.danger, fontSize: 10 },
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'chatbubbles' : 'chatbubbles-outline'}

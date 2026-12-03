@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Patch,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -14,6 +15,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
@@ -27,6 +29,12 @@ class UpdatePerfilDto {
   @IsOptional() @IsString() nome?: string;
   @IsOptional() @IsString() senhaAtual?: string;
   @IsOptional() @IsString() @MinLength(6) novaSenha?: string;
+}
+
+class FotoDto {
+  // 70 KB viram ~96 mil caracteres em base64; a folga cobre o prefixo `data:`.
+  @IsString() @IsNotEmpty() @MaxLength(97_000, { message: 'A foto ficou grande demais' })
+  imagem!: string;
 }
 
 class DesativarContaDto {
@@ -58,6 +66,24 @@ export class PerfilController {
     return this.perfil.update(user.sub, dto, user.sid);
   }
 
+  /** Só a própria foto: ninguém lê a foto de outra pessoa por aqui. */
+  @Get('perfil/foto')
+  getFoto(@CurrentUser() user: JwtPayload) {
+    return this.perfil.getFoto(user.sub);
+  }
+
+  @Put('perfil/foto')
+  @HttpCode(HttpStatus.OK)
+  salvarFoto(@CurrentUser() user: JwtPayload, @Body() dto: FotoDto) {
+    return this.perfil.salvarFoto(user.sub, dto.imagem);
+  }
+
+  @Delete('perfil/foto')
+  @HttpCode(HttpStatus.OK)
+  removerFoto(@CurrentUser() user: JwtPayload) {
+    return this.perfil.removerFoto(user.sub);
+  }
+
   @Get('perfil/paciente')
   getPacienteData(@CurrentUser() user: JwtPayload) {
     return this.perfil.getPacienteData(user.sub);
@@ -70,8 +96,8 @@ export class PerfilController {
   }
 
   /**
-   * Encerra a própria conta. Restrito a paciente: desativar nutricionista ou
-   * administrador por aqui deixaria pacientes sem acompanhamento.
+   * Encerra a própria conta. Restrito a paciente: desativar nutricionista por
+   * aqui deixaria pacientes sem acompanhamento.
    */
   @Delete('perfil')
   @UseGuards(RolesGuard)

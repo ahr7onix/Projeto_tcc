@@ -58,19 +58,12 @@ describe('ReceitasService', () => {
       expect(params).toEqual(['9', 50]);
     });
 
-    it('should not restrict anything for the administrator', async () => {
-      const { pool, query } = criarPoolMock([[]]);
-      await new ReceitasService(pool).listar(usuario('administrador'), {});
-
-      expect(query.mock.calls[0][0]).not.toContain('WHERE');
-    });
-
     it('should clamp the limit to the accepted range', async () => {
       const { pool, query } = criarPoolMock([[], []]);
       const service = new ReceitasService(pool);
 
-      await service.listar(usuario('administrador'), { limite: 9000 });
-      await service.listar(usuario('administrador'), { limite: 0 });
+      await service.listar(usuario('paciente'), { limite: 9000 });
+      await service.listar(usuario('paciente'), { limite: 0 });
 
       expect(query.mock.calls[0][1]).toEqual([200]);
       expect(query.mock.calls[1][1]).toEqual([1]);
@@ -106,15 +99,6 @@ describe('ReceitasService', () => {
 
       expect(receita.titulo).toBe('Panqueca de aveia');
       expect(receita.kcalPorcao).toBe(210);
-    });
-
-    it('should return any draft to the administrator', async () => {
-      const { pool } = criarPoolMock([
-        [linhaReceita({ publicado: false, id_autor: 5 })],
-      ]);
-      await expect(
-        new ReceitasService(pool).buscar(usuario('administrador'), '4'),
-      ).resolves.toMatchObject({ id: '4' });
     });
   });
 
@@ -175,7 +159,7 @@ describe('ReceitasService', () => {
     it('should throw NotFoundException when the recipe does not exist', async () => {
       const { pool } = criarPoolMock([[]]);
       await expect(
-        new ReceitasService(pool).remover(usuario('administrador'), '99'),
+        new ReceitasService(pool).remover(usuario('nutricionista'), '99'),
       ).rejects.toThrow(NotFoundException);
     });
   });

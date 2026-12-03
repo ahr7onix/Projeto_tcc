@@ -10,10 +10,9 @@
 //                  certificado próprio do provedor
 //   SEED_DEMO      "true" carrega os usuários e registros fictícios de
 //                  demonstração (Dra. Camila, João, Maria)
-//   ADMIN_SENHA    senha do administrador inicial no lugar da que está no README
 //   SENHA_DEMO     senha das contas de demonstração no lugar da do seeds.sql
 //
-// As duas últimas existem porque o repositório é público: no ar, as contas do
+// A última existe porque o repositório é público: no ar, as contas do
 // seed não podem continuar com a senha que qualquer um lê aqui.
 //
 // Por que este arquivo existe: o schema.sql cria tudo de uma vez e não tem
@@ -165,10 +164,6 @@ async function main() {
   }
 
   console.log('Dados iniciais:');
-  // O seed do admin tem ON CONFLICT, então pode rodar sempre sem duplicar.
-  await client.query(ler('seeds_admin.sql'));
-  console.log('  ok      seeds_admin.sql (administrador inicial)');
-
   await aplicarUmaVez('seeds_alimentos.sql', ['seeds_alimentos.sql']);
 
   if ((process.env.SEED_DEMO ?? '').trim().toLowerCase() === 'true') {
@@ -178,7 +173,6 @@ async function main() {
   }
 
   console.log('Senhas do seed:');
-  await trocarSenhaPublica('ADMIN_SENHA', 'NutriCare@2026', ['admin@nutricare.local']);
   await trocarSenhaPublica('SENHA_DEMO', 'Senha123!', [
     'camila.souza@nutri.com',
     'joao.silva@email.com',

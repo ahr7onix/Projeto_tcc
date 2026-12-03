@@ -31,6 +31,10 @@ interface Props {
 const MARGEM = { topo: 14, direita: 10, base: 22, esquerda: 38 };
 
 const formatarData = (iso: string): string => {
+  // Data pura vem sem hora; horário completo precisa virar o dia do aparelho, não o de UTC.
+  if (iso.length > 10 && !/T00:00:00(\.000)?Z$/.test(iso)) {
+    return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  }
   const [, mes, dia] = iso.slice(0, 10).split('-');
   return `${dia}/${mes}`;
 };

@@ -1,6 +1,5 @@
 import {
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
@@ -25,13 +24,13 @@ import { MailService } from '../mail/mail.service';
 import { CadastroDto } from './dto/cadastro.dto';
 import { LoginDto } from './dto/login.dto';
 
-type Papel = 'paciente' | 'nutricionista' | 'administrador';
+type Papel = 'paciente' | 'nutricionista';
 
 /**
  * Hash de uma senha que ninguém conhece, no mesmo custo das contas. Com e-mail
  * sem conta, o login confere a senha contra ele assim mesmo: sem isso a recusa
  * vinha em ~3 ms em vez de ~66 ms, e o tempo entregava quais e-mails têm conta
- * (docs/ANALISE_SEGURANCA_LGPD.md, item 2.6).
+ * (Obsidian "TCC NutriCare/Análise de segurança e LGPD", item 2.6).
  */
 const HASH_SEM_CONTA = bcrypt.hashSync(randomBytes(16).toString('hex'), 10);
 
@@ -58,15 +57,6 @@ export interface AuthResponse {
 }
 
 /**
- * Nutricionista recém-cadastrado não recebe sessão: o acesso ao painel só abre
- * depois que a administração confere o CRN e aprova (migration 017).
- */
-export interface CadastroAguardandoAprovacao {
-  aguardandoAprovacao: true;
-  message: string;
-}
-
-/**
  * Resposta do cadastro de nutricionista com CADASTRO_TESTE_ABERTO ligado: o
  * acesso ao painel já está liberado e a conta do app foi criada. Também não
  * abre sessão: a tela mostra o login do app e a pessoa entra no painel.
@@ -76,12 +66,6 @@ export interface CadastroTeste {
   emailApp: string;
   message: string;
 }
-
-const AGUARDANDO_APROVACAO: CadastroAguardandoAprovacao = {
-  aguardandoAprovacao: true,
-  message:
-    'Cadastro recebido. Você poderá entrar no painel assim que a administração conferir seu registro profissional e aprovar o acesso.',
-};
 
 /**
  * `23505` e o unique_violation do PostgreSQL. Serve para tratar a corrida entre
@@ -113,7 +97,7 @@ export class AuthService {
   async cadastro(
     dto: CadastroDto,
     papel: 'paciente' | 'nutricionista',
-  ): Promise<AuthResponse | CadastroAguardandoAprovacao | CadastroTeste> {
+  ): Promise<AuthResponse | CadastroTeste> {
     const email = dto.email.trim().toLowerCase();
     const nome = dto.nome.trim().replace(/\s+/g, ' ');
 
@@ -181,8 +165,8 @@ export class AuthService {
       client.release();
     }
 
-    if (papel === 'nutricionista') {
-      return emailApp ? this.respostaCadastroTeste(emailApp, 'senha') : AGUARDANDO_APROVACAO;
+    if (emailApp) {
+      return this.respostaCadastroTeste(emailApp, 'senha');
     }
     // Fora da transação: a sessão usa o pool (ver issueSession).
     return this.issueSession(user);
@@ -205,14 +189,13 @@ export class AuthService {
     }
     // Só depois de conferir a senha: dizer antes revelaria quais e-mails existem.
     this.recusarSeDesativada(user);
-    await this.recusarSeNaoAprovado(user);
     return this.issueSession(user);
   }
 
   async loginGoogle(
     idToken: string,
     perfilCadastro: 'paciente' | 'nutricionista' = 'paciente',
-  ): Promise<AuthResponse | CadastroAguardandoAprovacao | CadastroTeste> {
+  ): Promise<AuthResponse | CadastroTeste> {
     if (!this.googleClientId) {
       throw new UnauthorizedException(
         'Login com Google não está configurado nesta instalação: defina GOOGLE_CLIENT_ID no .env da API.',
@@ -313,14 +296,10 @@ export class AuthService {
         client.release();
       }
 
-      // Pelo Google vale a mesma regra do cadastro por e-mail: quem acabou
-      // de criar a conta de nutricionista ouve "aguardando aprovação"; quem
-      // já tinha conta e ainda não foi aprovado recebe a mesma recusa do login.
-      // Fora da transação, porque as duas consultas usam o pool (ver issueSession).
-      if (criadoAgora && user.tipo === 'nutricionista') {
-        return emailApp ? this.respostaCadastroTeste(emailApp, 'google') : AGUARDANDO_APROVACAO;
+      // Fora da transação, porque a sessão usa o pool (ver issueSession).
+      if (criadoAgora && emailApp) {
+        return this.respostaCadastroTeste(emailApp, 'google');
       }
-      await this.recusarSeNaoAprovado(user);
       return this.issueSession(user);
     }
   }
@@ -549,11 +528,11 @@ export class AuthService {
    * Sem `pool.connect()`: segurar uma conexão aqui enquanto o `toPublicUser`
    * pedia outra prendia o pool inteiro com ~15 logins simultâneos, e a API
    * parava de falar com o banco até ser reiniciada
-   * (docs/ANALISE_DESEMPENHO.md, item 2.1). Quem chama também não pode estar
+   * (Obsidian "TCC NutriCare/Análise de desempenho", item 2.1). Quem chama também não pode estar
    * segurando conexão.
    */
   /**
-   * CADASTRO_TESTE_ABERTO: aprova o nutricionista recém-criado e cria a conta de
+   * CADASTRO_TESTE_ABERTO: cria a conta de
    * paciente de teste dele, com a mesma senha, mais um convite pendente. O
    * vínculo só nasce quando o paciente aceita o convite no app, como sempre.
    * Roda dentro da transação do cadastro, só com o `client` (nada de pool).
@@ -566,9 +545,7 @@ export class AuthService {
   ): Promise<string> {
     const emailApp = emailDaContaDoApp(nutri.email);
     const { rows: nutriRows } = await client.query<{ id_nutricionista: string }>(
-      `UPDATE nutricionista SET aprovado_em = NOW()
-        WHERE id_usuario = $1
-        RETURNING id_nutricionista`,
+      'SELECT id_nutricionista FROM nutricionista WHERE id_usuario = $1',
       [nutri.id_usuario],
     );
 
@@ -647,24 +624,6 @@ export class AuthService {
    * Conta encerrada pelo próprio dono não emite sessão nova. Chamar só depois
    * de a credencial já ter sido validada, para não virar sonda de e-mails.
    */
-  /**
-   * Nutricionista só entra depois da aprovação da administração. Vem depois
-   * da senha conferida, como a desativação: antes disso, dizer "aguardando
-   * aprovação" revelaria quais e-mails estão cadastrados.
-   */
-  private async recusarSeNaoAprovado(user: UserRow): Promise<void> {
-    if (user.tipo !== 'nutricionista') return;
-    const { rows } = await this.pool.query<{ aprovado_em: Date | null }>(
-      'SELECT aprovado_em FROM nutricionista WHERE id_usuario = $1',
-      [user.id_usuario],
-    );
-    if (rows[0] && rows[0].aprovado_em === null) {
-      throw new ForbiddenException(
-        'Seu cadastro ainda está aguardando a aprovação da administração.',
-      );
-    }
-  }
-
   private recusarSeDesativada(user: UserRow): void {
     if (user.desativado_em) {
       throw new UnauthorizedException(

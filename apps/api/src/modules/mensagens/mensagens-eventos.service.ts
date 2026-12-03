@@ -43,7 +43,39 @@ export interface SinalLeitura {
   lidoEm: string;
 }
 
-export type Sinal = SinalDigitando | SinalLeitura;
+/**
+ * Um paciente vinculado registrou glicemia ou refeição. Leva só o id: o painel
+ * busca o dado pelas rotas de sempre, que conferem o vínculo.
+ */
+export interface SinalRegistro {
+  tipo: 'registro';
+  paraUsuarioId: string;
+  pacienteId: string;
+  registro: 'glicemia' | 'refeicao';
+}
+
+/**
+ * A nutricionista mudou algo do paciente (plano, lembretes...) ou mandou
+ * convite. O app mostra o aviso e recarrega a parte que mudou. O texto é
+ * genérico de propósito: o dado em si vem pelas rotas de sempre.
+ */
+export interface SinalAviso {
+  tipo: 'aviso';
+  paraUsuarioId: string;
+  assunto: AssuntoAviso;
+  titulo: string;
+  corpo: string;
+}
+
+export type AssuntoAviso =
+  | 'convite'
+  | 'plano'
+  | 'lembrete'
+  | 'medicamento'
+  | 'restricao'
+  | 'medida';
+
+export type Sinal = SinalDigitando | SinalLeitura | SinalRegistro | SinalAviso;
 
 /**
  * Barramento em memória que liga quem envia uma mensagem a quem está com a
@@ -86,8 +118,14 @@ export class MensagensEventosService {
 
     const sinais = this.sinais.pipe(
       filter((s) => s.paraUsuarioId === usuarioId),
-      map((s): MessageEvent =>
-        s.tipo === 'digitando'
+      map((s): MessageEvent => {
+        if (s.tipo === 'registro') {
+          return { type: 'registro', data: { pacienteId: s.pacienteId, registro: s.registro } };
+        }
+        if (s.tipo === 'aviso') {
+          return { type: 'aviso', data: { assunto: s.assunto, titulo: s.titulo, corpo: s.corpo } };
+        }
+        return s.tipo === 'digitando'
           ? {
               type: 'digitando',
               data: { contraparteId: s.contraparteId, digitando: s.digitando },
@@ -95,8 +133,8 @@ export class MensagensEventosService {
           : {
               type: 'lida',
               data: { contraparteId: s.contraparteId, lidoEm: s.lidoEm },
-            },
-      ),
+            };
+      }),
     );
 
     // Sem tráfego, proxies e o próprio navegador derrubam a conexão ociosa.

@@ -1,4 +1,4 @@
-# Publicação no Render — leia docs/PUBLICAR.md para o passo a passo.
+# Publicação no Render — leia Obsidian "TCC NutriCare/Publicar (Render, APK, e-mail)" para o passo a passo.
 #
 # São três peças, todas no plano gratuito:
 #   nutricare-adj-db      o banco de dados PostgreSQL
@@ -12,7 +12,7 @@
 # serviços já estão amarrados aqui dentro. Basta o Render aplicar o arquivo.
 #
 # Existe uma segunda cópia, para outra conta do Render, em render-tcc.yaml
-# (docs/PUBLICAR.md, "Segunda cópia"). Mudou algo aqui? Mude lá também.
+# (Obsidian "TCC NutriCare/Publicar (Render, APK, e-mail)", "Segunda cópia"). Mudou algo aqui? Mude lá também.
 #
 # ATENÇÃO: o banco gratuito do Render expira em 30 dias. Antes disso é preciso
 # trocar para o plano pago ou criar um banco novo. Para uso além da demonstração,
@@ -67,7 +67,7 @@ services:
       # cá. Sem isto apontavam para localhost:5173.
       - key: WEB_APP_URL
         value: https://nutricare-adj-painel.onrender.com
-      # E-mail de verdade (docs/PUBLICAR.md, seção "E-mail"). Sem SMTP_HOST
+      # E-mail de verdade (Obsidian "TCC NutriCare/Publicar (Render, APK, e-mail)", seção "E-mail"). Sem SMTP_HOST
       # nenhum e-mail sai: nem o link de criar senha do cadastro de paciente e
       # de nutricionista, nem o de "esqueci a senha". `sync: false` = o valor é
       # preenchido no painel do Render e nunca fica no repositório.
@@ -83,15 +83,15 @@ services:
         sync: false
       - key: SMTP_FROM
         sync: false
-      # Mesmo Client ID do painel (ver docs/LOGIN_GOOGLE.md).
+      # Mesmo Client ID do painel (ver Obsidian "TCC NutriCare/Login com Google").
       - key: GOOGLE_CLIENT_ID
         value: 579066584754-mjlmqjmtscn5lgs7depm8uvovn92lm5d.apps.googleusercontent.com
       # "true" carrega pacientes fictícios para o cliente ter o que testar.
       # Troque para "false" antes de qualquer uso com paciente de verdade.
       - key: SEED_DEMO
         value: "true"
-      # TEMPORÁRIO, só para a fase de testes: quem se cadastra no painel entra
-      # sem esperar a aprovação e ganha uma conta de paciente de teste para o
+      # TEMPORÁRIO, só para a fase de testes: quem se cadastra no painel
+      # ganha também uma conta de paciente de teste para o
       # app (e-mail com "+app"). Troque para "false" junto com o SEED_DEMO.
       - key: CADASTRO_TESTE_ABERTO
         value: "true"

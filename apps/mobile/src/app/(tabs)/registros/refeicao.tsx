@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -45,6 +45,7 @@ export default function RegistrarRefeicaoScreen() {
   // feita; sem esses parâmetros, o registro começa em branco.
   const params = useLocalSearchParams<{ alimentoId?: string; quantidadeG?: string }>();
 
+  const queryClient = useQueryClient();
   const [tipo, setTipo] = useState<Tipo>('almoco');
   const [descricao, setDescricao] = useState('');
   const [carboidratos, setCarboidratos] = useState('');
@@ -119,7 +120,14 @@ export default function RegistrarRefeicaoScreen() {
         carboidratos: !alimento && carboidratos ? numero(carboidratos) : undefined,
         observacao: observacoes || undefined,
       });
+      queryClient.invalidateQueries({ queryKey: ['registros'] });
       const rotulo = tipos.find((t) => t.key === tipo)?.label ?? 'Refeição';
+      // A tela continua montada na aba: sem limpar, voltaria com a refeição anterior.
+      setTipo('almoco');
+      setDescricao('');
+      setCarboidratos('');
+      setObservacoes('');
+      limparAlimento();
       Alert.alert(
         'Registrado!',
         `${rotulo} às ${horaAgora()} foi salva. A nutricionista vai poder acompanhar isso no seu histórico.`,

@@ -9,7 +9,6 @@ type Tab = 'dados' | 'senha' | 'notif' | 'ajuda' | 'termos' | 'sobre'
 
 const ROTULO: Record<string, string> = {
   nutricionista: 'Nutricionista',
-  administrador: 'Administrador',
 }
 
 const TABS: { id: Tab; label: string; icon: () => JSX.Element; group: 'conta' | 'suporte' }[] = [

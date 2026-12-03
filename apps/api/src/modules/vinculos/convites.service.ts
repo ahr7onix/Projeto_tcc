@@ -7,6 +7,7 @@ import {
 import type { Pool } from 'pg';
 import { PG_POOL } from '../../database/database.module';
 import type { JwtPayload } from '../../common/guards/jwt.guard';
+import { AvisosService } from '../avisos/avisos.service';
 import { NotificacoesService } from '../notificacoes/notificacoes.service';
 import { PushService } from '../push/push.service';
 import { VinculosService } from './vinculos.service';
@@ -26,6 +27,7 @@ export class ConvitesService {
     private readonly vinculos: VinculosService,
     private readonly push: PushService,
     private readonly notificacoes: NotificacoesService,
+    private readonly avisos: AvisosService,
   ) {}
 
   /**
@@ -90,12 +92,13 @@ export class ConvitesService {
         'SELECT nome FROM usuario WHERE id_usuario = $1',
         [idUsuarioNutri],
       );
-      this.avisar(
-        idUsuarioPaciente,
-        'Convite de acompanhamento',
+      const titulo = 'Convite de acompanhamento';
+      const corpo =
         `${autor[0]?.nome ?? 'Um nutricionista'} quer acompanhar sua saúde pelo NutriCare. ` +
-          'Abra o aplicativo para aceitar ou recusar.',
-      );
+        'Abra o aplicativo para aceitar ou recusar.';
+      this.avisar(idUsuarioPaciente, titulo, corpo);
+      // Com o app aberto o convite aparece na hora (o push não chega ao Expo Go).
+      this.avisos.convite(idUsuarioPaciente, titulo, corpo);
     }
 
     return { id: String(criado.id_solicitacao), email, criadoEm: criado.criado_em };

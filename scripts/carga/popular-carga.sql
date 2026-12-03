@@ -1,4 +1,4 @@
--- Volume sintético para o teste de carga (docs/ANALISE_DESEMPENHO.md).
+-- Volume sintético para o teste de carga (Obsidian "TCC NutriCare/Análise de desempenho").
 -- SÓ em banco descartável, preparado antes com SEED_DEMO=true: a senha de todos
 -- os usuários criados aqui é a da Camila do seed (Senha123!).
 --
@@ -14,8 +14,8 @@ INSERT INTO usuario (nome, email, senha, tipo)
 SELECT 'Nutri Carga ' || n, 'nutri' || n || '@carga.local', (SELECT senha FROM hash), 'nutricionista'
   FROM generate_series(1, 20) n;
 
-INSERT INTO nutricionista (id_usuario, crn, perfil_completo, aprovado_em)
-SELECT id_usuario, 'CRN-C' || substring(email from 'nutri(\d+)@'), TRUE, NOW()
+INSERT INTO nutricionista (id_usuario, crn, perfil_completo)
+SELECT id_usuario, 'CRN-C' || substring(email from 'nutri(\d+)@'), TRUE
   FROM usuario WHERE email LIKE 'nutri%@carga.local';
 
 INSERT INTO usuario (nome, email, senha, tipo)

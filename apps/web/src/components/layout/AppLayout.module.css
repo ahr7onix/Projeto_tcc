@@ -248,7 +248,6 @@
 }
 
 .recolherBtn:hover,
-.baixarBtn:hover,
 .notifBtn:hover {
   background: var(--surface-alt);
   color: var(--text);

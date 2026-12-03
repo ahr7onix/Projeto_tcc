@@ -25,6 +25,8 @@ export function ConvitesAcompanhamento() {
   const { data: convites = [] } = useQuery({
     queryKey: ['convites'],
     queryFn: listarConvites,
+    // O convite parte do painel com o app já aberto: sem isto, só aparecia ao reabrir.
+    refetchInterval: 15_000,
   });
 
   const { mutate: responder, isPending, variables } = useMutation({

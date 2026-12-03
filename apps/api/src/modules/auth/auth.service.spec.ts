@@ -42,7 +42,7 @@ function responder(sql: string): unknown[] {
  * enquanto roda. Quem pede uma segunda conexão segurando a primeira espera para
  * sempre: é o travamento que parava a API com ~15 logins simultâneos, quando as
  * 10 conexões do pool de verdade ficavam presas assim
- * (docs/ANALISE_DESEMPENHO.md, item 2.1).
+ * (Obsidian "TCC NutriCare/Análise de desempenho", item 2.1).
  */
 function criarPoolDeUmaConexao(): Pool {
   let ocupada = false;
@@ -164,8 +164,10 @@ describe('AuthService com CADASTRO_TESTE_ABERTO', () => {
       let rows: unknown[] = [];
       if (/INSERT INTO usuario/.test(sql)) {
         rows = [{ id_usuario: params[3] === 'nutricionista' ? '40' : '41', nome: params[0], email: params[1], senha: params[2], tipo: params[3] ?? 'paciente' }];
-      } else if (/UPDATE nutricionista SET aprovado_em/.test(sql)) {
+      } else if (/SELECT id_nutricionista FROM nutricionista/.test(sql)) {
         rows = [{ id_nutricionista: '7' }];
+      } else if (/INSERT INTO refresh_token/.test(sql)) {
+        rows = [{ id_token: '3' }];
       } else if (/INSERT INTO paciente/.test(sql)) {
         rows = [{ id_paciente: '9' }];
       }
@@ -183,7 +185,7 @@ describe('AuthService com CADASTRO_TESTE_ABERTO', () => {
     return { service, consultas };
   }
 
-  it('should approve the nutritionist and create the app account with a pending invite', async () => {
+  it('should create the app account with a pending invite', async () => {
     const { service, consultas } = montarComCadastroAberto(true);
     const resposta = await service.cadastro(
       { nome: 'Ana', email: 'Ana@X.com', senha: SENHA },
@@ -191,7 +193,6 @@ describe('AuthService com CADASTRO_TESTE_ABERTO', () => {
     );
 
     expect(resposta).toMatchObject({ cadastroTeste: true, emailApp: 'ana+app@x.com' });
-    expect(consultas.some((c) => /UPDATE nutricionista SET aprovado_em = NOW\(\)/.test(c.sql))).toBe(true);
     const contaApp = consultas.find((c) => /INSERT INTO usuario/.test(c.sql) && c.params[1] === 'ana+app@x.com');
     expect(contaApp).toBeDefined();
     expect(await bcrypt.compare(SENHA, contaApp!.params[2] as string)).toBe(true);
@@ -200,15 +201,16 @@ describe('AuthService com CADASTRO_TESTE_ABERTO', () => {
     expect(consultas.some((c) => /INSERT INTO nutricionista_paciente/.test(c.sql))).toBe(false);
   });
 
-  it('should keep waiting for approval when the flag is off', async () => {
+  it('should open a session right away when the flag is off', async () => {
     const { service, consultas } = montarComCadastroAberto(false);
     const resposta = await service.cadastro(
       { nome: 'Ana', email: 'ana@x.com', senha: SENHA },
       'nutricionista',
     );
 
-    expect(resposta).toMatchObject({ aguardandoAprovacao: true });
-    expect(consultas.some((c) => /aprovado_em/.test(c.sql))).toBe(false);
+    expect(resposta).toMatchObject({ user: { id: '40', role: 'nutricionista' } });
+    expect(resposta).toHaveProperty('accessToken');
     expect(consultas.filter((c) => /INSERT INTO usuario/.test(c.sql))).toHaveLength(1);
   });
 });
+

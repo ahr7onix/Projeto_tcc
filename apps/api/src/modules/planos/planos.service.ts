@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../../database/database.module';
+import { AvisosService } from '../avisos/avisos.service';
 import { VinculosService } from '../vinculos/vinculos.service';
 import type { JwtPayload } from '../../common/guards/jwt.guard';
 import {
@@ -80,6 +81,7 @@ export class PlanosService {
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
     private readonly vinculos: VinculosService,
+    private readonly avisos: AvisosService,
   ) {}
 
   private async resolvePacienteId(idUsuario: string): Promise<string> {
@@ -332,10 +334,10 @@ export class PlanosService {
   }
 
   /**
-   * Plano alimentar é dado clínico: como nos outros módulos de acompanhamento,
-   * o administrador não lê (ele não acompanha paciente).
+   * Plano alimentar é dado clínico: só paciente e nutricionista leem. Qualquer
+   * outro perfil que apareça num token é recusado antes de ler o banco.
    */
-  private recusarAdministrador(user: JwtPayload) {
+  private recusarForaDoAcompanhamento(user: JwtPayload) {
     if (user.role !== 'paciente' && user.role !== 'nutricionista') {
       throw new ForbiddenException(
         'Este recurso é do acompanhamento nutricional: disponível para paciente e nutricionista',
@@ -344,7 +346,7 @@ export class PlanosService {
   }
 
   private async buscarPlanoAutorizado(idPlano: string, user: JwtPayload) {
-    this.recusarAdministrador(user);
+    this.recusarForaDoAcompanhamento(user);
     const { rows } = await this.pool.query<PlanoRow>(
       `SELECT pa.*,
               up.id_usuario AS paciente_usuario_id,
@@ -473,7 +475,7 @@ export class PlanosService {
   }
 
   async findAtivo(user: JwtPayload, pacienteId?: string) {
-    this.recusarAdministrador(user);
+    this.recusarForaDoAcompanhamento(user);
     const alvo = user.role === 'paciente' ? user.sub : pacienteId;
     if (!alvo) throw new BadRequestException('Informe o pacienteId');
     // O nutricionista só lê o plano de paciente vinculado a ele (RN02).
@@ -565,6 +567,7 @@ export class PlanosService {
       await this.inserirRefeicoes(client, idPlano, dto.refeicoes);
 
       await client.query('COMMIT');
+      this.avisos.mudancaDoPaciente({ role: 'nutricionista' }, dto.pacienteId, 'plano');
       return this.findOne(idPlano, {
         sub: idUsuarioNutri,
         email: '',
@@ -651,6 +654,7 @@ export class PlanosService {
       }
 
       await client.query('COMMIT');
+      this.avisos.mudancaDoPaciente(user, String(atual.paciente_usuario_id), 'plano');
       return this.findOne(idPlano, user);
     } catch (err) {
       await client.query('ROLLBACK');
@@ -661,11 +665,12 @@ export class PlanosService {
   }
 
   async remove(idPlano: string, user: JwtPayload) {
-    await this.buscarPlanoAutorizado(idPlano, user);
+    const atual = await this.buscarPlanoAutorizado(idPlano, user);
 
     await this.pool.query(`DELETE FROM plano_alimentar WHERE id_plano = $1`, [
       idPlano,
     ]);
+    this.avisos.mudancaDoPaciente(user, String(atual.paciente_usuario_id), 'plano');
     return { deleted: true };
   }
 }

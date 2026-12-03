@@ -15,6 +15,7 @@ import {
   relacaoCinturaQuadril,
 } from '../../common/nutricao/nutricao';
 import type { SexoReferencia } from '../../common/nutricao/nutricao';
+import { AvisosService } from '../avisos/avisos.service';
 import { VinculosService } from '../vinculos/vinculos.service';
 import { CreateAntropometriaDto } from './dto/create-antropometria.dto';
 
@@ -33,6 +34,7 @@ export class AntropometriaService {
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
     private readonly vinculos: VinculosService,
+    private readonly avisos: AvisosService,
   ) {}
 
   private numero(valor: unknown): number | null {
@@ -148,7 +150,7 @@ export class AntropometriaService {
       throw new BadRequestException('Informe ao menos uma medida');
     }
 
-    const { idPaciente } = await this.vinculos.resolverPacienteAlvo(
+    const { idPaciente, idUsuarioPaciente } = await this.vinculos.resolverPacienteAlvo(
       user,
       dto.pacienteId,
     );
@@ -186,17 +188,22 @@ export class AntropometriaService {
       );
     }
 
+    this.avisos.mudancaDoPaciente(user, idUsuarioPaciente, 'medida');
     return this.mapRegistro(rows[0], sexo);
   }
 
   async remover(user: JwtPayload, id: string, pacienteId?: string) {
-    const { idPaciente } = await this.vinculos.resolverPacienteAlvo(user, pacienteId);
+    const { idPaciente, idUsuarioPaciente } = await this.vinculos.resolverPacienteAlvo(
+      user,
+      pacienteId,
+    );
 
     const { rowCount } = await this.pool.query(
       'DELETE FROM registro_antropometrico WHERE id_antropometria = $1 AND id_paciente = $2',
       [id, idPaciente],
     );
     if (!rowCount) throw new NotFoundException('Medição não encontrada');
+    this.avisos.mudancaDoPaciente(user, idUsuarioPaciente, 'medida');
     return { mensagem: 'Medição removida' };
   }
 }

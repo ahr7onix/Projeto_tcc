@@ -10,6 +10,7 @@ import { PG_POOL } from '../../database/database.module';
 import { avaliarGlicemia, type SeveridadeAlerta } from '../../common/glicemia/glicemia';
 import { valoresParaQuantidade } from '../../common/nutricao/nutricao';
 import { AlimentosService } from '../alimentos/alimentos.service';
+import { MensagensEventosService } from '../mensagens/mensagens-eventos.service';
 import { PushService } from '../push/push.service';
 import { VinculosService } from '../vinculos/vinculos.service';
 import type { CreateGlicemiaDto } from './dto/create-glicemia.dto';
@@ -31,7 +32,38 @@ export class RegistrosService {
     private readonly push: PushService,
     private readonly vinculos: VinculosService,
     private readonly alimentos: AlimentosService,
+    private readonly eventos: MensagensEventosService,
   ) {}
+
+  /**
+   * Avisa pelo SSE os nutricionistas com vínculo ativo, para o painel aberto
+   * recarregar na hora. Não espera nem falha o registro: o painel ainda
+   * recarrega sozinho a cada 30 s.
+   */
+  private avisarNutricionistas(idUsuarioPaciente: string, registro: 'glicemia' | 'refeicao') {
+    Promise.resolve()
+      .then(() =>
+        this.pool.query<{ id_usuario: string }>(
+          `SELECT n.id_usuario
+             FROM nutricionista_paciente np
+             JOIN paciente p      ON p.id_paciente = np.id_paciente
+             JOIN nutricionista n ON n.id_nutricionista = np.id_nutricionista
+            WHERE np.ativo = TRUE AND p.id_usuario = $1`,
+          [idUsuarioPaciente],
+        ),
+      )
+      .then(({ rows }) => {
+        for (const row of rows) {
+          this.eventos.publicarSinal({
+            tipo: 'registro',
+            paraUsuarioId: String(row.id_usuario),
+            pacienteId: String(idUsuarioPaciente),
+            registro,
+          });
+        }
+      })
+      .catch(() => undefined);
+  }
 
   async findAll(
     usuario: { sub: string; role: string },
@@ -194,7 +226,7 @@ export class RegistrosService {
    *
    * A Início baixava todas as glicemias de 90 dias de todos os pacientes
    * (10,8 MB com 50 pacientes) a cada 30 s só para contar isso no navegador
-   * (docs/ANALISE_DESEMPENHO.md, item 2.3). A classificação continua sendo a
+   * (Obsidian "TCC NutriCare/Análise de desempenho", item 2.3). A classificação continua sendo a
    * do `avaliarGlicemia`: a regra clínica não é repetida em SQL.
    */
   async resumoGlicemia(usuario: { sub: string; role: string }, diasInformado?: number) {
@@ -205,7 +237,7 @@ export class RegistrosService {
     const params: unknown[] = [dias];
     const escopo = await this.montarEscopo(usuario, undefined, params);
 
-    // O dia sai em UTC, como a tela agrupava antes (toISOString).
+    // O dia é o do Brasil: em UTC, a medição das 22h caía no dia seguinte.
     const { rows } = await this.pool.query<{
       paciente_id: string;
       valor: string;
@@ -216,7 +248,7 @@ export class RegistrosService {
       `SELECT u.id_usuario AS paciente_id,
               rg.valor,
               rg.momento,
-              to_char(rg.data_hora AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS dia,
+              to_char(rg.data_hora AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD') AS dia,
               rg.data_hora > NOW() - make_interval(days => $1::int) AS no_periodo
          FROM registro_glicemia rg
          JOIN paciente p ON p.id_paciente = rg.id_paciente
@@ -306,7 +338,7 @@ export class RegistrosService {
                    AND np.ativo = TRUE)`;
     }
 
-    // O administrador cuida de contas, não de prontuário.
+    // Qualquer outro perfil fica de fora.
     throw new ForbiddenException('Perfil sem acesso a registros clínicos');
   }
 
@@ -340,6 +372,7 @@ export class RegistrosService {
         })
         .catch(() => undefined);
     }
+    this.avisarNutricionistas(idUsuario, 'glicemia');
 
     return {
       id: String(r.id_glicemia),
@@ -426,6 +459,7 @@ export class RegistrosService {
     );
 
     const r = result.rows[0];
+    this.avisarNutricionistas(idUsuario, 'refeicao');
     return {
       id: String(r.id_registro),
       tipo: 'refeicao',

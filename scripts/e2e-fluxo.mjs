@@ -2,13 +2,13 @@
  * Fluxo completo da demonstração, de ponta a ponta, no navegador.
  *
  * Cria uma nutricionista e um paciente novos e passa por tudo o que a banca vai
- * ver: cadastro e aprovação, convite e aceite, glicemia virando alerta, plano
+ * ver: cadastro, convite e aceite, glicemia virando alerta, plano
  * alimentar, mensagens, importação de alimentos, receita, conteúdo educativo,
  * relatório, humor, medidas, medicamento, anotação e o paciente encerrando o
  * acompanhamento.
  *
  * Precisa da API, do painel e do app em modo web rodando, num banco de
- * desenvolvimento: o script cria contas e entra como o administrador do seed.
+ * desenvolvimento: o script cria as contas que usa.
  *   API_URL     padrão http://localhost:3000
  *   PAINEL_URL  padrão http://localhost:5173
  *   APP_URL     padrão http://localhost:8081 (o `npm run web` do app, com o
@@ -26,10 +26,6 @@ import { join } from 'node:path';
 const API = process.env.API_URL ?? 'http://localhost:3000';
 const PAINEL = process.env.PAINEL_URL ?? 'http://localhost:5173';
 const APP = process.env.APP_URL ?? 'http://localhost:8081';
-const ADMIN = {
-  email: process.env.ADMIN_EMAIL ?? 'admin@nutricare.local',
-  senha: process.env.ADMIN_SENHA ?? 'NutriCare@2026',
-};
 
 // O script cria contas de teste: nunca rodar contra o ambiente publicado.
 if (/onrender\.com/.test(API + PAINEL + APP)) {
@@ -80,11 +76,10 @@ async function main() {
   const browser = await chromium.launch({ headless: !process.env.MOSTRAR });
   // Um contexto por pessoa: o login fica no localStorage, que é por contexto.
   const nutri = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-  const admin = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   const app = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-  for (const p of [nutri, admin, app]) p.on('dialog', (d) => d.accept());
+  for (const p of [nutri, app]) p.on('dialog', (d) => d.accept());
 
-  // --- Entrada: cadastro, aprovação, convite e aceite ---
+  // --- Entrada: cadastro, convite e aceite ---
 
   await passo('Nutricionista se cadastra no painel', nutri, async () => {
     await nutri.goto(`${PAINEL}/login`, { waitUntil: 'domcontentloaded' });
@@ -96,25 +91,7 @@ async function main() {
     await nutri.getByPlaceholder('Senha (mín. 8 caracteres)').fill(NUTRI.senha);
     await nutri.getByPlaceholder('CRN (ex.: CRN-3/12345)').fill(NUTRI.crn);
     await nutri.getByPlaceholder('CRN (ex.: CRN-3/12345)').press('Enter');
-    await nutri.getByText(/aguardando|aprova/i).first().waitFor({ timeout: 15000 });
-  });
-
-  await passo('Nutricionista não entra antes da aprovação', nutri, async () => {
-    await entrarNoPainel(nutri, NUTRI.email, NUTRI.senha);
-    await nutri.getByText(/aguardando a aprovação/i).first().waitFor({ timeout: 15000 });
-  });
-
-  await passo('Administrador aprova a nutricionista', admin, async () => {
-    await entrarNoPainel(admin, ADMIN.email, ADMIN.senha);
-    await admin.waitForURL(/inicio|admin/, { timeout: 30000 });
-    await admin.goto(`${PAINEL}/admin`, { waitUntil: 'domcontentloaded' });
-    const linha = admin.locator('div').filter({ hasText: NUTRI.email }).filter({ has: admin.getByRole('button', { name: 'Aprovar' }) }).last();
-    await linha.getByRole('button', { name: 'Aprovar' }).click({ timeout: 20000 });
-    await admin.waitForTimeout(1500);
-  });
-
-  await passo('Nutricionista entra depois de aprovada', nutri, async () => {
-    await entrarNoPainel(nutri, NUTRI.email, NUTRI.senha);
+    // Sem aprovação da administração: o cadastro já abre o painel.
     await nutri.waitForURL(/inicio/, { timeout: 30000 });
   });
 
