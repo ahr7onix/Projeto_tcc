@@ -8,5 +8,6 @@ import { MensagensService } from './mensagens.service';
   imports: [PushModule],
   controllers: [MensagensController],
   providers: [MensagensService, MensagensEventosService],
+  exports: [MensagensEventosService],
 })
 export class MensagensModule {}

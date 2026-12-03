@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { Pool } from 'pg';
 import type { AlimentosService } from '../alimentos/alimentos.service';
+import type { MensagensEventosService } from '../mensagens/mensagens-eventos.service';
 import type { PushService } from '../push/push.service';
 import type { VinculosService } from '../vinculos/vinculos.service';
 import { RegistrosService } from './registros.service';
@@ -31,14 +32,51 @@ function servico(
   alimentos: Partial<AlimentosService> = {},
 ) {
   const { pool, query } = criarPoolMock(respostas);
+  const publicarSinal = jest.fn();
   const service = new RegistrosService(
     pool,
     {} as PushService,
     {} as VinculosService,
     alimentos as AlimentosService,
+    { publicarSinal } as unknown as MensagensEventosService,
   );
-  return { service, query };
+  return { service, query, publicarSinal };
 }
+
+describe('RegistrosService.createGlicemia (aviso ao painel)', () => {
+  it('avisa pelo SSE só as nutricionistas com vínculo ativo, sem o valor', async () => {
+    const { service, query, publicarSinal } = servico([
+      [{ id_paciente: '1' }],
+      [{ id_glicemia: 5, valor: '120', momento: 'jejum', observacao: null, data_hora: '2026-12-03T10:00:00.000Z' }],
+      [{ id_usuario: '9' }],
+    ]);
+
+    await service.createGlicemia('7', { valor: 120, momento: 'jejum' } as never);
+    await new Promise((resolve) => setImmediate(resolve));
+
+    const sql = String(query.mock.calls[2][0]);
+    expect(sql).toContain('np.ativo = TRUE');
+    expect(query.mock.calls[2][1]).toEqual(['7']);
+    expect(publicarSinal).toHaveBeenCalledWith({
+      tipo: 'registro',
+      paraUsuarioId: '9',
+      pacienteId: '7',
+      registro: 'glicemia',
+    });
+  });
+
+  it('não derruba o registro se o aviso falhar', async () => {
+    const { service, query } = servico([
+      [{ id_paciente: '1' }],
+      [{ id_glicemia: 5, valor: '120', momento: 'jejum', observacao: null, data_hora: '2026-12-03T10:00:00.000Z' }],
+    ]);
+    query.mockRejectedValueOnce(new Error('banco caiu'));
+
+    const registro = await service.createGlicemia('7', { valor: 120, momento: 'jejum' } as never);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(registro.valor).toBe(120);
+  });
+});
 
 /** Linha de registro_refeicao como o INSERT devolve, com números em texto. */
 function linhaRegistro(extra: Record<string, unknown> = {}) {

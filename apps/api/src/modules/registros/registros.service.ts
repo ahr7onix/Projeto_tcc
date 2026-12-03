@@ -10,6 +10,7 @@ import { PG_POOL } from '../../database/database.module';
 import { avaliarGlicemia, type SeveridadeAlerta } from '../../common/glicemia/glicemia';
 import { valoresParaQuantidade } from '../../common/nutricao/nutricao';
 import { AlimentosService } from '../alimentos/alimentos.service';
+import { MensagensEventosService } from '../mensagens/mensagens-eventos.service';
 import { PushService } from '../push/push.service';
 import { VinculosService } from '../vinculos/vinculos.service';
 import type { CreateGlicemiaDto } from './dto/create-glicemia.dto';
@@ -31,7 +32,38 @@ export class RegistrosService {
     private readonly push: PushService,
     private readonly vinculos: VinculosService,
     private readonly alimentos: AlimentosService,
+    private readonly eventos: MensagensEventosService,
   ) {}
+
+  /**
+   * Avisa pelo SSE os nutricionistas com vínculo ativo, para o painel aberto
+   * recarregar na hora. Não espera nem falha o registro: o painel ainda
+   * recarrega sozinho a cada 30 s.
+   */
+  private avisarNutricionistas(idUsuarioPaciente: string, registro: 'glicemia' | 'refeicao') {
+    Promise.resolve()
+      .then(() =>
+        this.pool.query<{ id_usuario: string }>(
+          `SELECT n.id_usuario
+             FROM nutricionista_paciente np
+             JOIN paciente p      ON p.id_paciente = np.id_paciente
+             JOIN nutricionista n ON n.id_nutricionista = np.id_nutricionista
+            WHERE np.ativo = TRUE AND p.id_usuario = $1`,
+          [idUsuarioPaciente],
+        ),
+      )
+      .then(({ rows }) => {
+        for (const row of rows) {
+          this.eventos.publicarSinal({
+            tipo: 'registro',
+            paraUsuarioId: String(row.id_usuario),
+            pacienteId: String(idUsuarioPaciente),
+            registro,
+          });
+        }
+      })
+      .catch(() => undefined);
+  }
 
   async findAll(
     usuario: { sub: string; role: string },
@@ -340,6 +372,7 @@ export class RegistrosService {
         })
         .catch(() => undefined);
     }
+    this.avisarNutricionistas(idUsuario, 'glicemia');
 
     return {
       id: String(r.id_glicemia),
@@ -426,6 +459,7 @@ export class RegistrosService {
     );
 
     const r = result.rows[0];
+    this.avisarNutricionistas(idUsuario, 'refeicao');
     return {
       id: String(r.id_registro),
       tipo: 'refeicao',

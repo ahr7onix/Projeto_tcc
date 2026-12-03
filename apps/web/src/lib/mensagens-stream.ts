@@ -20,11 +20,19 @@ export interface EventoLeitura {
   lidoEm: string
 }
 
+/** Um paciente vinculado registrou algo. Vem só o id: os dados são buscados de novo. */
+export interface EventoRegistro {
+  pacienteId: string
+  registro: 'glicemia' | 'refeicao'
+}
+
 export interface OpcoesAssinatura {
   /** A contraparte começou ou parou de digitar. */
   aoDigitar?: (evento: EventoDigitando) => void
   /** A contraparte leu as mensagens até agora. */
   aoLer?: (evento: EventoLeitura) => void
+  /** Paciente vinculado registrou glicemia ou refeição. */
+  aoRegistrar?: (evento: EventoRegistro) => void
 }
 
 function esperar(ms: number) {
@@ -93,6 +101,8 @@ export function assinarMensagens(
             opcoes.aoDigitar?.(JSON.parse(evento.dados) as EventoDigitando)
           } else if (evento.tipo === 'lida') {
             opcoes.aoLer?.(JSON.parse(evento.dados) as EventoLeitura)
+          } else if (evento.tipo === 'registro') {
+            opcoes.aoRegistrar?.(JSON.parse(evento.dados) as EventoRegistro)
           }
         } catch {
           // Um evento malformado não pode derrubar o canal inteiro.

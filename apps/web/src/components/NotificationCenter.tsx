@@ -66,7 +66,7 @@ export default function NotificationCenter({ lugarNaBarra }: { lugarNaBarra: HTM
       setToast(item)
       window.setTimeout(() => setToast((atual) => atual?.id === item.id ? null : atual), 6000)
       void carregar()
-    })
+    }, { aoRegistrar: () => { void carregar() } })
     return () => { parar(); cancelar() }
   }, [carregar])
 

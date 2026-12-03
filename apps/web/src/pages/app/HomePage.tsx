@@ -89,7 +89,9 @@ export default function HomePage() {
   useEffect(() => {
     carregar()
     const parar = repetirEnquantoVisivel(carregar, 30_000)
-    const cancelarMensagens = assinarMensagens(() => { void carregar() })
+    const cancelarMensagens = assinarMensagens(() => { void carregar() }, {
+      aoRegistrar: () => { void carregar() },
+    })
     return () => {
       recargaAtual.current++
       parar()

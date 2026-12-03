@@ -43,7 +43,18 @@ export interface SinalLeitura {
   lidoEm: string;
 }
 
-export type Sinal = SinalDigitando | SinalLeitura;
+/**
+ * Um paciente vinculado registrou glicemia ou refeição. Leva só o id: o painel
+ * busca o dado pelas rotas de sempre, que conferem o vínculo.
+ */
+export interface SinalRegistro {
+  tipo: 'registro';
+  paraUsuarioId: string;
+  pacienteId: string;
+  registro: 'glicemia' | 'refeicao';
+}
+
+export type Sinal = SinalDigitando | SinalLeitura | SinalRegistro;
 
 /**
  * Barramento em memória que liga quem envia uma mensagem a quem está com a
@@ -86,8 +97,11 @@ export class MensagensEventosService {
 
     const sinais = this.sinais.pipe(
       filter((s) => s.paraUsuarioId === usuarioId),
-      map((s): MessageEvent =>
-        s.tipo === 'digitando'
+      map((s): MessageEvent => {
+        if (s.tipo === 'registro') {
+          return { type: 'registro', data: { pacienteId: s.pacienteId, registro: s.registro } };
+        }
+        return s.tipo === 'digitando'
           ? {
               type: 'digitando',
               data: { contraparteId: s.contraparteId, digitando: s.digitando },
@@ -95,8 +109,8 @@ export class MensagensEventosService {
           : {
               type: 'lida',
               data: { contraparteId: s.contraparteId, lidoEm: s.lidoEm },
-            },
-      ),
+            };
+      }),
     );
 
     // Sem tráfego, proxies e o próprio navegador derrubam a conexão ociosa.
