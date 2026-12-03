@@ -211,11 +211,11 @@ describe('RegistrosService.resumoGlicemia', () => {
     expect(query.mock.calls.map(([, params]) => params[0])).toEqual([90, 30, 30]);
   });
 
-  it('recusa o administrador, que não acompanha paciente', async () => {
+  it('recusa perfil desconhecido', async () => {
     const { service } = servico([]);
 
     await expect(
-      service.resumoGlicemia({ sub: '1', role: 'administrador' }, 30),
+      service.resumoGlicemia({ sub: '1', role: 'desconhecido' as 'paciente' }, 30),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

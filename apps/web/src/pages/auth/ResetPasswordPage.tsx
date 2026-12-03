@@ -7,7 +7,7 @@ export default function ResetPasswordPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const token = useMemo(() => params.get('token')?.trim() || '', [params])
-  // Conta criada por outra pessoa (nutricionista ou administrador): a pessoa
+  // Conta criada por outra pessoa (o nutricionista cadastrou o paciente): a pessoa
   // não está trocando de senha, está criando a primeira.
   const boasVindas = params.get('boasvindas') === '1'
 

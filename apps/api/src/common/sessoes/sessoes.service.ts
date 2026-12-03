@@ -13,7 +13,7 @@ const LIMITE_MEMORIA = 5_000;
  * O token de acesso vale 15 minutos e não guarda estado. Antes, sair, trocar a
  * senha ou desativar a conta encerrava a sessão de renovação, mas o token já
  * emitido seguia aceito até vencer (CO-05 do parecer;
- * docs/ANALISE_SEGURANCA_LGPD.md, item 2.4). Agora cada token leva o id da
+ * Obsidian "TCC NutriCare/Análise de segurança e LGPD", item 2.4). Agora cada token leva o id da
  * sessão (`sid`, a linha de `refresh_token`), e o `JwtAuthGuard` confere aqui
  * se ela segue aberta.
  *

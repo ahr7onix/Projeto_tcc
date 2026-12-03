@@ -9,7 +9,6 @@ import { HttpLoggerMiddleware } from './common/logging/http-logger.middleware';
 import { MonitoringModule } from './common/monitoring/monitoring.module';
 import { SessoesModule } from './common/sessoes/sessoes.module';
 import { DatabaseModule } from './database/database.module';
-import { AdminModule } from './modules/admin/admin.module';
 import { AnotacoesModule } from './modules/anotacoes/anotacoes.module';
 import { AlertasModule } from './modules/alertas/alertas.module';
 import { AlimentosModule } from './modules/alimentos/alimentos.module';
@@ -60,7 +59,6 @@ import { VinculosModule } from './modules/vinculos/vinculos.module';
     RelatoriosModule,
     MensagensModule,
     ConteudosModule,
-    AdminModule,
     AnotacoesModule,
     PushModule,
     // Módulos do briefing de nutrição (migration 007)

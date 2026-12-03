@@ -10,7 +10,7 @@ import type { JwtPayload } from '../../common/guards/jwt.guard';
 import { CreateReceitaDto } from './dto/create-receita.dto';
 import { UpdateReceitaDto } from './dto/update-receita.dto';
 
-const PERFIS_AUTORES = ['administrador', 'nutricionista'];
+const PERFIS_AUTORES = ['nutricionista'];
 
 @Injectable()
 export class ReceitasService {
@@ -45,15 +45,14 @@ export class ReceitasService {
   private podeEscrever(user: JwtPayload) {
     if (!PERFIS_AUTORES.includes(user.role)) {
       throw new ForbiddenException(
-        'Apenas administradores e nutricionistas publicam receitas',
+        'Apenas nutricionistas publicam receitas',
       );
     }
   }
 
   /**
    * O paciente vê só o que está publicado. A nutricionista vê o que está
-   * publicado mais os próprios rascunhos; o administrador vê tudo, porque é
-   * ele quem revisa o conteúdo antes de liberar.
+   * publicado mais os próprios rascunhos.
    */
   async listar(
     user: JwtPayload,
@@ -123,7 +122,6 @@ export class ReceitasService {
     const receita = rows[0];
     const rascunhoDeOutro =
       !receita.publicado &&
-      user.role !== 'administrador' &&
       String(receita.id_autor) !== String(user.sub);
     // Rascunho de outra pessoa responde como inexistente: não vale confirmar
     // que existe uma receita que o usuário não pode ler.
@@ -170,11 +168,8 @@ export class ReceitasService {
     );
     if (!rows.length) throw new NotFoundException('Receita não encontrada');
 
-    // Nutricionista edita apenas o que escreveu; administrador edita qualquer uma.
-    if (
-      user.role !== 'administrador' &&
-      String(rows[0].id_autor) !== String(user.sub)
-    ) {
+    // Nutricionista edita apenas o que escreveu.
+    if (String(rows[0].id_autor) !== String(user.sub)) {
       throw new ForbiddenException('Esta receita é de outro autor');
     }
 

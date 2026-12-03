@@ -11,7 +11,7 @@
 -- os itens da tabela oficial (TACO, IBGE ou outra) com a fonte correta,
 -- convivendo com estes até a substituição.
 --
--- A conferência pendente está organizada em docs/CONFERENCIA_NUTRICAO.md.
+-- A conferência pendente está organizada em Obsidian "TCC NutriCare/Conferência da Nutrição".
 --
 -- Todos os valores são por 100 g do alimento na forma indicada no nome.
 -- =====================================================================

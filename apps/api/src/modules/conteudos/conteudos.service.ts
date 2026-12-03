@@ -10,7 +10,7 @@ import type { JwtPayload } from '../../common/guards/jwt.guard';
 import type { CreateConteudoDto } from './dto/create-conteudo.dto';
 import type { UpdateConteudoDto } from './dto/update-conteudo.dto';
 
-const PERFIS_EDITORES = ['administrador', 'nutricionista'];
+const PERFIS_EDITORES = ['nutricionista'];
 
 @Injectable()
 export class ConteudosService {
@@ -36,7 +36,7 @@ export class ConteudosService {
   private podeEditar(user: JwtPayload) {
     if (!PERFIS_EDITORES.includes(user.role)) {
       throw new ForbiddenException(
-        'Apenas administradores e nutricionistas podem gerenciar conteúdos',
+        'Apenas nutricionistas podem gerenciar conteúdos',
       );
     }
   }
@@ -49,7 +49,7 @@ export class ConteudosService {
    * não escondia nada, e todo paciente via tudo.
    *
    * Editores recebem lista vazia — para eles não há filtro, porque precisam
-   * enxergar todo o acervo para administrá-lo.
+   * enxergar todo o acervo para mantê-lo.
    *
    * `adultos` fica de fora quando a data de nascimento não foi preenchida: sem
    * a data não dá para afirmar que a pessoa é maior de idade, e o público

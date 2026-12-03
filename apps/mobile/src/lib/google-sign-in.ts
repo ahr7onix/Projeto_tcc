@@ -110,7 +110,7 @@ export function mountGoogleWebButton(
 
 // No APK do Android o login usa o Google Sign-In nativo. O token sai em nome do
 // Client ID web, o mesmo que a API confere; o Google só libera se existir um
-// cliente Android com o pacote e o SHA-1 da chave do APK (docs/LOGIN_GOOGLE.md).
+// cliente Android com o pacote e o SHA-1 da chave do APK (Obsidian "TCC NutriCare/Login com Google").
 // O Expo Go não tem esse módulo nativo e continua no expo-auth-session.
 const RODANDO_NO_EXPO_GO =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;

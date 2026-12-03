@@ -20,15 +20,11 @@ import RelatoriosPage from './pages/app/RelatoriosPage'
 import RelatorioPacientePage from './pages/app/RelatorioPacientePage'
 import MensagensPage from './pages/app/MensagensPage'
 import ConteudosPage from './pages/app/ConteudosPage'
-import AdminPage from './pages/app/AdminPage'
 import PerfilPage from './pages/app/PerfilPage'
 
-// Cada perfil tem uma tela inicial propria: o administrador nao usa a tela
-// inicial do nutricionista, cujas rotas dependem de pacientes vinculados e
-// respondem 403 para ele.
+// O painel tem um perfil so (nutricionista): a tela inicial e sempre a mesma.
 function useRotaInicial() {
-  const { user } = useAuth()
-  return user?.role === 'administrador' ? '/admin' : '/inicio'
+  return '/inicio'
 }
 
 const InicioPorPerfil: React.FC = () => <Navigate to={useRotaInicial()} replace />
@@ -93,7 +89,6 @@ export default function App() {
             <Route path="mensagens" element={<MensagensPage />} />
             <Route path="mensagens/:contraparteId" element={<MensagensPage />} />
             <Route path="conteudos" element={<ConteudosPage />} />
-            <Route path="admin" element={<AdminPage />} />
             <Route path="perfil" element={<PerfilPage />} />
           </Route>
 

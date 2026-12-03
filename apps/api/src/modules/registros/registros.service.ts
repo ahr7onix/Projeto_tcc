@@ -194,7 +194,7 @@ export class RegistrosService {
    *
    * A Início baixava todas as glicemias de 90 dias de todos os pacientes
    * (10,8 MB com 50 pacientes) a cada 30 s só para contar isso no navegador
-   * (docs/ANALISE_DESEMPENHO.md, item 2.3). A classificação continua sendo a
+   * (Obsidian "TCC NutriCare/Análise de desempenho", item 2.3). A classificação continua sendo a
    * do `avaliarGlicemia`: a regra clínica não é repetida em SQL.
    */
   async resumoGlicemia(usuario: { sub: string; role: string }, diasInformado?: number) {
@@ -205,7 +205,7 @@ export class RegistrosService {
     const params: unknown[] = [dias];
     const escopo = await this.montarEscopo(usuario, undefined, params);
 
-    // O dia sai em UTC, como a tela agrupava antes (toISOString).
+    // O dia é o do Brasil: em UTC, a medição das 22h caía no dia seguinte.
     const { rows } = await this.pool.query<{
       paciente_id: string;
       valor: string;
@@ -216,7 +216,7 @@ export class RegistrosService {
       `SELECT u.id_usuario AS paciente_id,
               rg.valor,
               rg.momento,
-              to_char(rg.data_hora AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS dia,
+              to_char(rg.data_hora AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD') AS dia,
               rg.data_hora > NOW() - make_interval(days => $1::int) AS no_periodo
          FROM registro_glicemia rg
          JOIN paciente p ON p.id_paciente = rg.id_paciente
@@ -306,7 +306,7 @@ export class RegistrosService {
                    AND np.ativo = TRUE)`;
     }
 
-    // O administrador cuida de contas, não de prontuário.
+    // Qualquer outro perfil fica de fora.
     throw new ForbiddenException('Perfil sem acesso a registros clínicos');
   }
 

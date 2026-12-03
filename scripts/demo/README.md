@@ -10,15 +10,14 @@ Nutrição.
 
 ## Logins
 
-Senha de todos: `Senha123!` (o administrador usa a senha do `README.md` da raiz).
+Senha de todos: `Senha123!`.
 
 | Perfil | E-mail | Para ver |
 |---|---|---|
 | Nutricionista | `camila.souza@nutri.com` | 14 pacientes, 4 mensagens não lidas, 2 convites pendentes |
 | Nutricionista | `rafael.mendes@demo.nutricare.local` | 5 pacientes, inclusive a Renata, que saiu da Camila |
 | Nutricionista | `beatriz.lima@demo.nutricare.local` | 3 pacientes: gestantes e uma criança |
-| Nutricionista | `lucas.pereira@demo.nutricare.local` | Login barrado: aguarda aprovação |
-| Administração | `admin@nutricare.local` | 2 aprovações pendentes e os painéis do grupo |
+| Nutricionista | `lucas.pereira@demo.nutricare.local` | Conta nova, ainda sem pacientes |
 | Paciente | `joao.silva@email.com` | Tipo 2, melhorando mês a mês |
 | Paciente | `maria.oliveira@email.com` | Tipo 1, com hipoglicemia agora e intolerância à lactose |
 | Paciente | `carlos.nunes@demo.nutricare.local` | Glicemia alta e alertas críticos |
@@ -41,7 +40,7 @@ Use um banco só para isso: desfazer é apagar o banco. Os exemplos usam o cont�
    node apps/api/preparar-banco.mjs
    ```
 
-2. Importe a TACO pelo painel (`docs/LEIA_PRIMEIRO_IA.md`, armadilha "Tabela TACO"). Sem ela o
+2. Importe a TACO pelo painel (Obsidian "TCC NutriCare/Leia primeiro (regras para IA)", armadilha "Tabela TACO"). Sem ela o
    script para e diz quais alimentos faltam.
 
 3. Rode o script:

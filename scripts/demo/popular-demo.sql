@@ -71,17 +71,17 @@ DELETE FROM usuario WHERE email LIKE '%@demo.nutricare.local';
 -- ---------- Nutricionistas ----------
 CREATE TEMP TABLE demo_nutri (
   chave text PRIMARY KEY, nome text, email text, crn text, especialidade text,
-  dias_conta int, aprovado boolean,
+  dias_conta int,
   id_usuario bigint, id_nutricionista bigint
 ) ON COMMIT DROP;
 
-INSERT INTO demo_nutri (chave, nome, email, crn, especialidade, dias_conta, aprovado) VALUES
-  ('camila',   'Dra. Camila Souza',  'camila.souza@nutri.com', NULL, NULL, 200, TRUE),
-  ('rafael',   'Dr. Rafael Mendes',  'rafael.mendes', 'CRN-3/23456', 'Nutrição esportiva e diabetes', 180, TRUE),
-  ('beatriz',  'Dra. Beatriz Lima',  'beatriz.lima',  'CRN-5/34567', 'Nutrição materno-infantil',     140, TRUE),
-  -- Sem aprovação: aparecem na fila de conferência de CRN da administração.
-  ('lucas',    'Lucas Pereira',      'lucas.pereira',  'CRN-4/45678', 'Nutrição clínica',  2, FALSE),
-  ('fernanda', 'Fernanda Alves',     'fernanda.alves', 'CRN-2/56789', 'Saúde coletiva',    1, FALSE);
+INSERT INTO demo_nutri (chave, nome, email, crn, especialidade, dias_conta) VALUES
+  ('camila',   'Dra. Camila Souza',  'camila.souza@nutri.com', NULL, NULL, 200),
+  ('rafael',   'Dr. Rafael Mendes',  'rafael.mendes', 'CRN-3/23456', 'Nutrição esportiva e diabetes', 180),
+  ('beatriz',  'Dra. Beatriz Lima',  'beatriz.lima',  'CRN-5/34567', 'Nutrição materno-infantil',     140),
+  -- Contas recém-criadas, ainda sem pacientes.
+  ('lucas',    'Lucas Pereira',      'lucas.pereira',  'CRN-4/45678', 'Nutrição clínica',  2),
+  ('fernanda', 'Fernanda Alves',     'fernanda.alves', 'CRN-2/56789', 'Saúde coletiva',    1);
 
 UPDATE demo_nutri SET email = email || '@demo.nutricare.local' WHERE email NOT LIKE '%@%';
 
@@ -99,9 +99,8 @@ UPDATE usuario u SET criado_em = NOW() - d.dias_conta * INTERVAL '1 day'
 UPDATE nutricionista n SET perfil_completo = TRUE, criado_em = NOW() - d.dias_conta * INTERVAL '1 day'
   FROM demo_nutri d WHERE d.chave = 'camila' AND n.id_usuario = d.id_usuario;
 
-INSERT INTO nutricionista (id_usuario, crn, especialidade, perfil_completo, aprovado_em, criado_em)
+INSERT INTO nutricionista (id_usuario, crn, especialidade, perfil_completo, criado_em)
 SELECT id_usuario, crn, especialidade, TRUE,
-       CASE WHEN aprovado THEN NOW() - (dias_conta - 1) * INTERVAL '1 day' END,
        NOW() - dias_conta * INTERVAL '1 day'
   FROM demo_nutri WHERE chave <> 'camila';
 
@@ -149,7 +148,7 @@ INSERT INTO demo_pac (chave, nome, email, nascimento, genero, diabetes, peso, al
   -- Sem nutricionista: Cláudia e Márcio têm convite pendente da Camila.
   ('claudia',  'Cláudia Reis',          'claudia.reis',             '1980-09-15', 'feminino',  'tipo2',       79.00, 1.65, 'leve',       'Sem alergias conhecidas',    NULL,      'novo',          160, 35,   4,  0, 0.70,  0.0, NULL, FALSE),
   ('marcio',   'Márcio Pinto',          'marcio.pinto',             '1970-04-04', 'masculino', 'tipo2',       92.40, 1.77, 'sedentario', NULL,                         NULL,      'novo',          170, 40,   9,  0, 0.60,  0.0, NULL, FALSE),
-  -- Cadastro incompleto: é o "Não informado" dos gráficos da administração.
+  -- Cadastro incompleto: perfil sem dados de saúde.
   ('patricia', 'Patrícia Nogueira',     'patricia.nogueira',        NULL,         NULL,        NULL,          NULL,  NULL, NULL,         NULL,                         NULL,      'sem_dados',     NULL, NULL, 2, 0, 0.00,  0.0, NULL, FALSE);
 
 UPDATE demo_pac SET email = email || '@demo.nutricare.local' WHERE email NOT LIKE '%@%';

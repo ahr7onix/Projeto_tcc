@@ -3,7 +3,7 @@
 # O render.yaml é o da cópia que já está no ar (nutricare-adj-*). O plano
 # gratuito do Render não deixa convidar outras pessoas para a conta, então quem
 # precisa mexer nas configurações sem acesso a ela monta esta cópia na própria
-# conta. O passo a passo está em docs/PUBLICAR.md, seção "Segunda cópia".
+# conta. O passo a passo está em Obsidian "TCC NutriCare/Publicar (Render, APK, e-mail)", seção "Segunda cópia".
 #
 # Ao criar o Blueprint, informe o caminho deste arquivo: render-tcc.yaml
 #
@@ -16,7 +16,7 @@
 # MUDOU ALGO NO render.yaml? Mude aqui também. Fora os nomes, os endereços e o
 # Client ID do Google, os dois arquivos são iguais.
 #
-# ATENÇÃO: o banco gratuito do Render expira em 30 dias (ver docs/PUBLICAR.md,
+# ATENÇÃO: o banco gratuito do Render expira em 30 dias (ver Obsidian "TCC NutriCare/Publicar (Render, APK, e-mail)",
 # "Trocar o banco por um sem prazo").
 
 databases:
@@ -67,7 +67,7 @@ services:
       # Os links de criar e de redefinir senha que vão por e-mail apontam para cá.
       - key: WEB_APP_URL
         value: https://nutricare-tcc-painel.onrender.com
-      # E-mail de verdade (docs/PUBLICAR.md, seção "E-mail"). O Render pede os
+      # E-mail de verdade (Obsidian "TCC NutriCare/Publicar (Render, APK, e-mail)", seção "E-mail"). O Render pede os
       # quatro valores ao criar o Blueprint; `sync: false` = ficam só no painel
       # do Render, nunca no repositório.
       - key: SMTP_HOST
@@ -83,7 +83,7 @@ services:
       - key: SMTP_FROM
         sync: false
       # Cliente próprio desta cópia, no projeto nutricare-tcc do Google Cloud
-      # (docs/LOGIN_GOOGLE.md). O do render.yaml é de outra conta e não autoriza
+      # (Obsidian "TCC NutriCare/Login com Google"). O do render.yaml é de outra conta e não autoriza
       # o endereço deste painel.
       - key: GOOGLE_CLIENT_ID
         value: 358396813214-n1fmvb21ph02u56f71ns4v02i4o6r9fd.apps.googleusercontent.com
@@ -91,8 +91,8 @@ services:
       # Troque para "false" antes de qualquer uso com paciente de verdade.
       - key: SEED_DEMO
         value: "true"
-      # TEMPORÁRIO, só para a fase de testes: quem se cadastra no painel entra
-      # sem esperar a aprovação e ganha uma conta de paciente de teste para o
+      # TEMPORÁRIO, só para a fase de testes: quem se cadastra no painel
+      # ganha também uma conta de paciente de teste para o
       # app (e-mail com "+app"). Troque para "false" junto com o SEED_DEMO.
       - key: CADASTRO_TESTE_ABERTO
         value: "true"

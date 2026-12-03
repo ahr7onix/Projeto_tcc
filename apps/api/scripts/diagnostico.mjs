@@ -9,7 +9,6 @@
  * nunca são impressas. Sem elas, os testes autenticados saem como SKIPPED:
  *
  *   DIAG_EMAIL / DIAG_SENHA               conta de nutricionista
- *   DIAG_ADMIN_EMAIL / DIAG_ADMIN_SENHA   conta de administrador
  *   DIAG_URL                              padrão: http://localhost:$PORT
  */
 import { readFileSync } from 'node:fs';
@@ -120,7 +119,6 @@ async function main() {
 
   // --- Autenticação ------------------------------------------------------
   const token = await entrar(process.env.DIAG_EMAIL, process.env.DIAG_SENHA);
-  const tokenAdmin = await entrar(process.env.DIAG_ADMIN_EMAIL, process.env.DIAG_ADMIN_SENHA);
 
   if (!process.env.DIAG_EMAIL) anotar('Login', 'SKIPPED', 'defina DIAG_EMAIL / DIAG_SENHA');
   else anotar('Login', token ? 'OK' : 'ERROR', token ? '200' : 'credenciais recusadas');
@@ -152,21 +150,6 @@ async function main() {
   await verificarRota('Mensagens', '/mensagens/nao-lidas', token);
   await verificarRota('Notificacoes', '/notificacoes/nao-lidas', token);
   await verificarRota('Alertas', '/alertas/resumo', token);
-
-  // Sem conta de administrador ainda dá para provar a barreira: uma conta
-  // comum tem de tomar 403 no painel.
-  if (tokenAdmin) {
-    await verificarRota('Painel administrativo', '/admin/metricas', tokenAdmin);
-  } else if (token) {
-    const r = await chamar('/admin/metricas', comToken(token));
-    anotar(
-      'Painel administrativo',
-      r.status === 403 ? 'OK' : r.status >= 500 ? 'ERROR' : 'WARN',
-      `conta comum -> ${r.status} (esperado 403)`,
-    );
-  } else {
-    anotar('Painel administrativo', 'SKIPPED', 'sem credenciais');
-  }
 
   // --- Tempo real (SSE) --------------------------------------------------
   if (!token) {

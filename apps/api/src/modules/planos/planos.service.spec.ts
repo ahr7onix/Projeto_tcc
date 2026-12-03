@@ -265,9 +265,9 @@ describe('PlanosService', () => {
   });
 
   describe('autorização por plano', () => {
-    it('should refuse the administrator before reading the plan', async () => {
+    it('should refuse an unknown profile before reading the plan', async () => {
       const { service, query } = criarServico([[linhaPlano()]]);
-      await expect(service.findOne('42', usuario('administrador'))).rejects.toThrow(
+      await expect(service.findOne('42', usuario('desconhecido' as JwtPayload['role']))).rejects.toThrow(
         ForbiddenException,
       );
       expect(query).not.toHaveBeenCalled();
@@ -418,9 +418,9 @@ describe('PlanosService', () => {
       expect(query).not.toHaveBeenCalled();
     });
 
-    it('should refuse the administrator', async () => {
+    it('should refuse an unknown profile', async () => {
       const { service, query } = criarServico([[]]);
-      await expect(service.findAtivo(usuario('administrador'), '3')).rejects.toThrow(
+      await expect(service.findAtivo(usuario('desconhecido' as JwtPayload['role']), '3')).rejects.toThrow(
         ForbiddenException,
       );
       expect(query).not.toHaveBeenCalled();

@@ -46,7 +46,7 @@ export class MailService {
       text: [
         `Olá, ${primeiroNome}.`,
         '',
-        'Recebemos um pedido para redefinir a senha do painel profissional NutriCare (nutricionistas e administradores).',
+        'Recebemos um pedido para redefinir a senha do painel profissional NutriCare (nutricionistas).',
         'Abra o link abaixo (válido por 1 hora):',
         opts.resetUrl,
         '',
@@ -158,7 +158,7 @@ export class MailService {
     // Desiste na hora, e quem chamou trata como "e-mail não enviado".
     if (this.config.get<string>('NODE_ENV') === 'production') {
       this.logger.warn(
-        'SMTP não configurado em produção — nenhum e-mail será enviado. Ver docs/PUBLICAR.md, seção "E-mail".',
+        'SMTP não configurado em produção — nenhum e-mail será enviado. Ver Obsidian "TCC NutriCare/Publicar (Render, APK, e-mail)", seção "E-mail".',
       );
       throw new Error('SMTP não configurado');
     }
@@ -277,7 +277,7 @@ function buildResetEmailHtml(opts: { nome: string; resetUrl: string }): string {
                     <p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#5c5670;">
                       Recebemos um pedido para redefinir a senha do
                       <strong style="color:#14101f;">painel profissional NutriCare</strong>
-                      (acesso de nutricionistas e administradores).
+                      (acesso de nutricionistas).
                       Se foi você, clique no botão abaixo.
                     </p>
 

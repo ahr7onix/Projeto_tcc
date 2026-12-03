@@ -11,7 +11,7 @@ type Executor = { query: Pool['query'] };
  *
  * O nutricionista tem a coluna `perfil_completo`; o paciente não tem coluna
  * equivalente, então o valor é derivado dos mesmos campos que a tela de
- * onboarding preenche. O administrador não tem cadastro complementar.
+ * onboarding preenche.
  */
 export async function perfilEstaCompleto(
   db: Executor,

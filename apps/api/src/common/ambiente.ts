@@ -20,7 +20,7 @@ export function expoeLinkDeSenha(config: { get<T = string>(chave: string): T | u
 /**
  * Cadastro aberto para teste (CADASTRO_TESTE_ABERTO=true), temporário.
  *
- * Quem se cadastra pelo painel entra sem esperar a aprovação da administração
+ * Quem se cadastra pelo painel
  * e ganha uma conta de paciente de teste (mesmo e-mail com "+app" antes do @)
  * para usar o aplicativo. O vínculo entre as duas contas continua nascendo do
  * convite que o paciente aceita no app. Desligado por padrão; desligar antes de

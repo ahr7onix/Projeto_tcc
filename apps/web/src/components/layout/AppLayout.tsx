@@ -60,22 +60,8 @@ const NAV_NUTRICIONISTA: GrupoMenu[] = [
   },
 ]
 
-// O administrador nao tem pacientes vinculados, entao as telas do nutricionista
-// so devolveriam 403 para ele. Fica com a administracao e os conteudos (que ele
-// tambem pode publicar).
-const NAV_ADMINISTRADOR: GrupoMenu[] = [
-  {
-    titulo: 'Sistema',
-    itens: [
-      { to: '/admin', label: 'Administração', icon: AdminIcon },
-      { to: '/conteudos', label: 'Conteúdos', icon: ConteudosIcon },
-    ],
-  },
-]
-
 const ROTULO_PERFIL: Record<string, string> = {
   nutricionista: 'Nutricionista',
-  administrador: 'Administrador',
 }
 
 export default function AppLayout() {
@@ -87,7 +73,7 @@ export default function AppLayout() {
   const [lugarDoSino, setLugarDoSino] = useState<HTMLDivElement | null>(null)
   const { pathname } = useLocation()
   const initial = (user?.nome ?? 'N').charAt(0).toUpperCase()
-  const grupos = user?.role === 'administrador' ? NAV_ADMINISTRADOR : NAV_NUTRICIONISTA
+  const grupos = NAV_NUTRICIONISTA
   const rotuloPerfil = ROTULO_PERFIL[user?.role ?? ''] ?? 'Nutricionista'
 
   // contador de mensagens não lidas: atualiza ao trocar de tela e a cada minuto (só com a aba visível)
@@ -244,9 +230,6 @@ function ReceitasIcon() {
 }
 function ConteudosIcon() {
   return <Svg><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z" /><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z" /></Svg>
-}
-function AdminIcon() {
-  return <Svg><path d="M12 3.2 19.5 6v5.4c0 4.3-3 7.6-7.5 9.4-4.5-1.8-7.5-5.1-7.5-9.4V6z" /><path d="M9.3 12.2 11.3 14l3.5-3.6" /></Svg>
 }
 function LogoutIcon() {
   return <Svg size={16}><path d="M9.5 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3.5" /><polyline points="15.5 16 19.5 12 15.5 8" /><path d="M19.5 12H9.5" /></Svg>

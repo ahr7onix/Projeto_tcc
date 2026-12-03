@@ -261,7 +261,7 @@ describe('AlimentosService', () => {
 
     it('should count a food that already existed in the source as updated', async () => {
       const { pool } = criarPoolDeImportacao([false, true]);
-      const resultado = await new AlimentosService(pool).importar(usuario('administrador'), {
+      const resultado = await new AlimentosService(pool).importar(usuario('nutricionista'), {
         fonte: 'TACO',
         itens: [item('Arroz'), item('Banana')],
       });
@@ -345,7 +345,7 @@ describe('AlimentosService', () => {
     it('should mark the food as inactive instead of deleting it', async () => {
       const { pool, query } = criarPoolMock([[linhaAlimento()], []]);
       const resposta = await new AlimentosService(pool).desativar(
-        usuario('administrador'),
+        usuario('nutricionista'),
         '3',
       );
 

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -25,6 +26,7 @@ const momentos: { key: Momento; label: string }[] = [
 ];
 
 export default function RegistrarGlicemiaScreen() {
+  const queryClient = useQueryClient();
   const [valor, setValor] = useState('');
   const [momento, setMomento] = useState<Momento>('jejum');
   const [observacoes, setObservacoes] = useState('');
@@ -43,6 +45,13 @@ export default function RegistrarGlicemiaScreen() {
         momento,
         observacao: observacoes || undefined,
       });
+
+      queryClient.invalidateQueries({ queryKey: ['registros'] });
+      queryClient.invalidateQueries({ queryKey: ['glicemia-ultimo'] });
+      // A tela continua montada na aba: sem limpar, voltaria com a medição anterior.
+      setValor('');
+      setMomento('jejum');
+      setObservacoes('');
 
       const { severidade, mensagem, faixaReferencia } = registro.alerta;
       const titulo =

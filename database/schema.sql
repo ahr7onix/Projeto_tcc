@@ -7,7 +7,8 @@
 BEGIN;
 
 -- ---------- Tipos enumerados ----------
-CREATE TYPE tipo_usuario       AS ENUM ('paciente', 'nutricionista', 'administrador');
+-- Sem 'administrador' desde a migration 019.
+CREATE TYPE tipo_usuario       AS ENUM ('paciente', 'nutricionista');
 CREATE TYPE genero_tipo        AS ENUM ('feminino', 'masculino', 'outro');
 CREATE TYPE tipo_diabetes      AS ENUM ('tipo1', 'tipo2', 'gestacional', 'pre', 'outro');
 CREATE TYPE momento_glicemia   AS ENUM ('jejum', 'pre_prandial', 'pos_prandial', 'antes_dormir', 'madrugada', 'aleatorio');
@@ -54,10 +55,8 @@ CREATE TABLE nutricionista (
     perfil_completo  BOOLEAN      NOT NULL DEFAULT FALSE,
     especialidade    VARCHAR(120),
     criado_em        TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    atualizado_em    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    -- NULL = aguardando a administração conferir o CRN e aprovar o acesso.
-    -- Espelha migrations/017_aprovacao_nutricionista.sql.
-    aprovado_em      TIMESTAMPTZ
+    atualizado_em    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    -- A coluna aprovado_em (migration 017) saiu na migration 019.
 );
 
 -- ---------- Tabela: nutricionista_paciente ----------
@@ -130,14 +129,6 @@ CREATE INDEX idx_mensagem_vinculo
     ON mensagem(id_vinculo, criado_em DESC);
 CREATE INDEX idx_mensagem_nao_lida
     ON mensagem(id_vinculo, id_remetente) WHERE lida_em IS NULL;
-
--- ---------- Tabela: administrador ----------
-CREATE TABLE administrador (
-    id_admin    BIGSERIAL   PRIMARY KEY,
-    id_usuario  BIGINT      NOT NULL UNIQUE
-        REFERENCES usuario(id_usuario) ON DELETE CASCADE,
-    criado_em   TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
 
 -- ---------- Tabela: conteudo_educativo ----------
 CREATE TABLE conteudo_educativo (

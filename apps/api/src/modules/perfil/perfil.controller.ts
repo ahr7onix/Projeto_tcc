@@ -70,8 +70,8 @@ export class PerfilController {
   }
 
   /**
-   * Encerra a própria conta. Restrito a paciente: desativar nutricionista ou
-   * administrador por aqui deixaria pacientes sem acompanhamento.
+   * Encerra a própria conta. Restrito a paciente: desativar nutricionista por
+   * aqui deixaria pacientes sem acompanhamento.
    */
   @Delete('perfil')
   @UseGuards(RolesGuard)

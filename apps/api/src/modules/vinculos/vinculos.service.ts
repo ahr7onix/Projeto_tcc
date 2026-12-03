@@ -63,7 +63,7 @@ export class VinculosService {
    * O paciente só mexe nos próprios dados — se mandar um pacienteId de outra
    * pessoa, é ignorado de propósito, para não existir caminho de leitura
    * cruzada. O nutricionista precisa dizer de quem é, e o vínculo é conferido
-   * (RN02). O administrador não entra aqui: ele não acompanha paciente.
+   * (RN02). Outros perfis não entram aqui.
    */
   async resolverPacienteAlvo(
     user: { sub: string; role: string },

@@ -64,7 +64,7 @@ export class CreateReceitaDto {
   @MaxLength(60)
   categoria?: string;
 
-  /** Enquanto falso, só o autor e o administrador veem. */
+  /** Enquanto falso, só o autor vê. */
   @IsOptional()
   @IsBoolean()
   publicado?: boolean;

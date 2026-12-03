@@ -12,8 +12,7 @@ type Executor = { query: Pool['query'] };
 export const VALIDADE_LINK_DIAS = 7;
 
 /**
- * Contas criadas por outra pessoa: o nutricionista cadastra o paciente, o
- * administrador cadastra o nutricionista. A conta nasce sem senha que alguém
+ * Contas criadas por outra pessoa: o nutricionista cadastra o paciente. A conta nasce sem senha que alguém
  * conheça, e o dono cria a sua pelo link que chega no próprio e-mail.
  */
 @Injectable()

@@ -22,7 +22,8 @@ prevista na ADJ (Associação de Diabetes Juvenil) de Birigui.
 | Painel web | `apps/web` | React 18, Vite, React Router 6, Axios |
 | Banco | `database` | PostgreSQL 16 — schema + migrations |
 
-Perfis de usuário: **paciente** (mobile), **nutricionista** (web) e **administrador** (web).
+Perfis de usuário: **paciente** (mobile) e **nutricionista** (web). Não há perfil de
+administrador: o nutricionista que se cadastra já entra no painel, sem aprovação.
 
 ---
 
@@ -93,7 +94,7 @@ O `seeds_alimentos.sql` carrega 36 alimentos com valores **aproximados**, só pa
 sistema não nascer vazio. Eles ficam marcados com `fonte = 'exemplo'`. No ambiente
 publicado eles foram trocados pela TACO 4ª edição (578 alimentos, importados pelo painel
 em 29/10/2026) e ficaram desativados. Num banco novo, importe a TACO como explica o
-`docs/LEIA_PRIMEIRO_IA.md` (armadilha "Tabela TACO").
+Obsidian "TCC NutriCare/Leia primeiro (regras para IA)" (armadilha "Tabela TACO").
 
 Sem o `psql` instalado, dá para aplicar os mesmos arquivos pelo Node:
 
@@ -102,23 +103,6 @@ cd apps/api
 node aplicar-sql.mjs ../../database/migrations/007_briefing_nutricao.sql
 node conferir-banco.mjs
 ```
-
-O seed cria o administrador inicial:
-
-- e-mail: `admin@nutricare.local`
-- senha: `NutriCare@2026`
-
-**Essa senha está publicada aqui, então vale só para desenvolvimento.** No ar, defina
-`ADMIN_SENHA` (e `SENHA_DEMO`, se usar `SEED_DEMO=true`) nas variáveis do serviço: o
-`preparar-banco.mjs` troca a senha pública por ela na próxima inicialização (veja
-`docs/PUBLICAR.md`, "Como entrar"). Para trocar à mão, gere um hash próprio:
-
-```bash
-node database/gerar-hash-admin.js "sua-senha-forte"
-```
-
-O script imprime o hash bcrypt para colar em `database/seeds_admin.sql` e o
-`UPDATE` equivalente, caso o banco já exista.
 
 ### 2. API
 
@@ -133,7 +117,7 @@ Sobe em `http://localhost:3000`.
 
 > **Login com Google:** para o botão funcionar, coloque o Client ID também aqui, em
 > `GOOGLE_CLIENT_ID` (o mesmo valor do painel). Sem isso a API recusa o login social, e o resto do
-> sistema continua normal. Detalhes em `docs/LOGIN_GOOGLE.md`.
+> sistema continua normal. Detalhes em Obsidian "TCC NutriCare/Login com Google".
 
 ### 3. Painel web
 
@@ -149,7 +133,7 @@ Acesse `http://localhost:5173`.
 > **Atenção, login com Google:** o `.env.example` traz `VITE_GOOGLE_CLIENT_ID` com um valor de
 > mentira (`SEU_CLIENT_ID_AQUI...`). Se você só copiar o arquivo, a tela de login mostra
 > "Configure VITE_GOOGLE_CLIENT_ID no .env para ativar o login com Google". Troque pelo Client ID
-> real, que está em `docs/LOGIN_GOOGLE.md` (ele não é segredo), e **reinicie o `npm run dev`**,
+> real, que está em Obsidian "TCC NutriCare/Login com Google" (ele não é segredo), e **reinicie o `npm run dev`**,
 > porque o Vite só lê o `.env` ao iniciar. O Google só aceita `http://localhost:5173` ou
 > `http://127.0.0.1:5173`, e hoje só entram as contas cadastradas como usuário de teste.
 
@@ -172,7 +156,7 @@ docker compose up -d --build
 ```
 
 Sobe o PostgreSQL 16 na porta **5433** e a API na **3000**. Na primeira execução o
-container do banco aplica sozinho `schema.sql`, `seeds.sql` e `seeds_admin.sql` —
+container do banco aplica sozinho `schema.sql` e `seeds.sql` —
 não é preciso rodar o `psql` da seção 1.
 
 Os scripts de inicialização só rodam com o volume vazio. Para reaplicá-los depois de
@@ -193,11 +177,11 @@ Os arquivos `render-tcc.yaml` e `render.yaml` na raiz descrevem as três peças 
 cada cópia — banco, API e painel web — e o Render as monta sozinho a partir
 deles. O aplicativo do paciente é um APK para Android (versão 1.0.0), gerado pelo
 EAS Build. Detalhes, credenciais de acesso e limitações do plano gratuito em
-[docs/PUBLICAR.md](docs/PUBLICAR.md).
+Obsidian "TCC NutriCare/Publicar (Render, APK, e-mail)".
 
 **Esse ambiente é só para demonstração, com dados fictícios.** O banco gratuito
 expira em 30 dias, e os parâmetros clínicos ainda aguardam a validação da equipe
-de Nutrição ([docs/CONFERENCIA_NUTRICAO.md](docs/CONFERENCIA_NUTRICAO.md)).
+de Nutrição (Obsidian "TCC NutriCare/Conferência da Nutrição").
 
 Para preparar um banco novo, em vez de rodar os arquivos `.sql` na mão:
 
@@ -229,12 +213,12 @@ npm run test:cov      # com cobertura
 
 > A numeração abaixo é interna do projeto e **não** é a do briefing da equipe de
 > Nutrição (RF01–RF10). O comparativo contra os requisitos do cliente está em
-> [docs/RESUMO_ENTREGA.md](docs/RESUMO_ENTREGA.md).
+> Obsidian "TCC NutriCare/Resumo de entrega".
 
 | Req. | Descrição | Situação |
 |---|---|---|
 | RF01 | Cadastro de usuários | Implementado |
-| RF02 | Login e autenticação (JWT + Google OAuth) | Implementado — Google funcionando no painel web; detalhes em [docs/LOGIN_GOOGLE.md](docs/LOGIN_GOOGLE.md). No app mobile o login social ainda não funciona |
+| RF02 | Login e autenticação (JWT + Google OAuth) | Implementado — Google funcionando no painel web; detalhes em Obsidian "TCC NutriCare/Login com Google". No app mobile o login social ainda não funciona |
 | RF03 | Registro de glicemia | Implementado |
 | RF04 | Registro de alimentação | Implementado |
 | RF05 | Registro de peso e dados de saúde | Implementado |
@@ -245,11 +229,11 @@ npm run test:cov      # com cobertura
 | RF10 | Relatórios (CSV e PDF via impressão) | Implementado |
 | RF11 | Comunicação paciente ↔ nutricionista | Implementado |
 | RF12 | Conteúdos educativos | Implementado |
-| RF13 | Gestão administrativa | Implementado |
+| RF13 | Gestão administrativa | Removido em 02/12/2026: o sistema não tem mais administrador |
 | RF14 | Integração web + mobile | Implementado |
 | RF15 | Importação de tabela nutricional (CSV, cabeçalho da TACO reconhecido) | Implementado — TACO 4ª edição importada no ambiente publicado (578 alimentos) |
 | RF16 | Consentimento do paciente no vínculo (convite, aceite, encerramento) | Implementado |
-| RF17 | Cadastro de paciente pelo nutricionista e de nutricionista pela administração, com aprovação do CRN | Implementado |
+| RF17 | Cadastro de paciente pelo nutricionista | Implementado (a aprovação do nutricionista pela administração foi removida em 02/12/2026) |
 
 ---
 
@@ -260,9 +244,7 @@ npm run test:cov      # com cobertura
 | RN01 — paciente só acessa os próprios dados | `planos.service.ts`, `relatorios.service.ts`, filtros por `id_usuario` |
 | RN02 — nutricionista só acessa pacientes vinculados | `vinculos.service.ts` + tabela `nutricionista_paciente` |
 | RN17 — o vínculo só nasce quando o paciente aceita o convite (LGPD) | `convites.service.ts` + tabela `solicitacao_vinculo` |
-| RN18 — nutricionista só entra no painel depois de aprovado pela administração | `auth.service.ts` + `nutricionista.aprovado_em` |
 | RN05 — apenas nutricionistas criam planos | `@Roles('nutricionista')` + `RolesGuard` |
-| RN06 — apenas administradores gerenciam usuários | `@Roles('administrador')` no `AdminController` |
 | RN07 — registros vão para o histórico | Tabelas `registro_glicemia` e `registro_refeicao` |
 | RN10 — acesso separado por perfil | `RolesGuard` + rotas distintas em web e mobile |
 
@@ -316,15 +298,9 @@ POST   /mensagens                     Envia mensagem
 GET    /mensagens/nao-lidas           Contador
 
 GET    /conteudos                     Conteúdos educativos
-POST   /conteudos                     Cria conteúdo (nutri ou admin)
+POST   /conteudos                     Cria conteúdo (nutricionista)
 PATCH  /conteudos/:id                 Atualiza
 DELETE /conteudos/:id                 Remove
-
-GET    /admin/metricas                Métricas do sistema (admin)
-GET    /admin/usuarios                Lista usuários (admin; ?pendentes=true)
-DELETE /admin/usuarios/:id            Remove usuário (admin)
-POST   /admin/nutricionistas          Cadastra nutricionista já aprovado (admin)
-PATCH  /admin/nutricionistas/:id/aprovar  Libera o painel após conferir o CRN
 
 POST   /push/token                    Registra token de push
 DELETE /push/token                    Remove token
@@ -359,17 +335,16 @@ idade, gestação e condição individual do paciente.
 - As mensagens chegam por SSE (`GET /mensagens/stream`), não WebSocket: o
   servidor empurra, mas o cliente só recebe
 - O PDF é gerado pelo diálogo de impressão do navegador, não no servidor
-- O CRN não é consultado automaticamente no conselho (não há consulta pública
-  automatizada): a administração confere à mão antes de aprovar o nutricionista
+- O CRN informado no cadastro não é conferido: não há consulta automática ao
+  conselho nem aprovação manual (a administração foi retirada do sistema)
 - Sem SMTP configurado nenhum e-mail sai do sistema — nem o link de criar senha
   de quem é cadastrado pelo painel. Na cópia `nutricare-tcc` ele está configurado
-  (Brevo). Ver [docs/PUBLICAR.md](docs/PUBLICAR.md)
+  (Brevo). Ver Obsidian "TCC NutriCare/Publicar (Render, APK, e-mail)"
 - O push mandado pelo servidor não chega ao APK: depende do Firebase Cloud
   Messaging, que não foi configurado. Os lembretes e avisos do app são
   notificações locais do aparelho
-- Remover um usuário pela administração apaga a conta de vez, com tudo o que
-  depende dela — no caso do paciente, o histórico clínico. A exclusão feita pelo
-  próprio paciente, no app, é suave e preserva o histórico
+- A exclusão de conta feita pelo próprio paciente, no app, é suave e preserva o
+  histórico
 - O limite de tentativas de login guarda a contagem na memória do servidor:
   vale para uma instância só, como a do plano gratuito do Render
 - A cobertura de testes concentra-se nas regras críticas, não na API inteira
